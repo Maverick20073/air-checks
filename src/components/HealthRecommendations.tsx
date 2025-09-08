@@ -3,10 +3,30 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Heart, Shield, AlertTriangle, Activity, Users, Clock } from "lucide-react";
+import { LocationData } from "@/data/locations";
 
-const HealthRecommendations = () => {
-  const currentAQI = 113;
-  const currentStatus = "Unhealthy";
+const HealthRecommendations = ({ locationData }: { locationData?: LocationData | null }) => {
+  const getAQIBgClass = (status: string) => {
+    switch (status) {
+      case "good": return "bg-aqi-good";
+      case "moderate": return "bg-aqi-moderate";
+      case "unhealthy": return "bg-aqi-unhealthy";
+      case "very-unhealthy": return "bg-aqi-very-unhealthy";
+      case "hazardous": return "bg-aqi-hazardous";
+      default: return "bg-muted";
+    }
+  };
+  
+  if (!locationData) {
+    return (
+      <Card className="p-6 bg-gradient-card shadow-air-card border-border/50 text-center">
+        <p className="text-muted-foreground">Please select a location to view health recommendations</p>
+      </Card>
+    );
+  }
+
+  const currentAQI = locationData.airQuality.aqi;
+  const currentStatus = locationData.airQuality.status;
 
   const recommendations = [
     {
@@ -91,8 +111,8 @@ const HealthRecommendations = () => {
           <div className="flex items-center gap-3">
             <Heart className="w-5 h-5 text-destructive" />
             <h3 className="text-lg font-semibold text-foreground">Health Impact Assessment</h3>
-            <Badge className="bg-aqi-unhealthy text-background">
-              Current AQI: {currentAQI} - {currentStatus}
+            <Badge className={`${getAQIBgClass(currentStatus)} text-background`}>
+              Current AQI: {currentAQI} - {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1).replace('-', ' ')}
             </Badge>
           </div>
 

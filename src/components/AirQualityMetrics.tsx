@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Activity, Wind, Eye, Zap, AlertTriangle, TrendingUp, TrendingDown } from "lucide-react";
+import { LocationData } from "@/data/locations";
 
 interface MetricCardProps {
   icon: React.ReactNode;
@@ -74,9 +75,29 @@ const MetricCard = ({ icon, title, value, unit, status, trend, trendValue, descr
   );
 };
 
-const AirQualityMetrics = () => {
-  const currentLocation = "Mumbai, Maharashtra, India";
-  const lastUpdated = new Date().toLocaleString();
+const AirQualityMetrics = ({ locationData }: { locationData: LocationData | null }) => {
+  const getAQIBgClass = (status: string) => {
+    switch (status) {
+      case "good": return "bg-aqi-good";
+      case "moderate": return "bg-aqi-moderate";
+      case "unhealthy": return "bg-aqi-unhealthy";
+      case "very-unhealthy": return "bg-aqi-very-unhealthy";
+      case "hazardous": return "bg-aqi-hazardous";
+      default: return "bg-muted";
+    }
+  };
+  if (!locationData) {
+    return (
+      <Card className="p-6 bg-gradient-card shadow-air-card border-border/50 text-center">
+        <p className="text-muted-foreground">Please select a location to view air quality data</p>
+      </Card>
+    );
+  }
+
+  const currentLocation = locationData.state 
+    ? `${locationData.name}, ${locationData.state}, ${locationData.country}`
+    : `${locationData.name}, ${locationData.country}`;
+  const lastUpdated = new Date(locationData.airQuality.lastUpdated).toLocaleString();
 
   return (
     <div className="space-y-6">
@@ -97,10 +118,10 @@ const AirQualityMetrics = () => {
           </div>
           
           <div className="space-y-2">
-            <div className="text-5xl font-bold text-foreground">113</div>
+            <div className="text-5xl font-bold text-foreground">{locationData.airQuality.aqi}</div>
             <div className="text-sm text-muted-foreground">AQI</div>
-            <Badge className="bg-aqi-unhealthy text-background text-sm px-3 py-1">
-              Unhealthy
+            <Badge className={`${getAQIBgClass(locationData.airQuality.status)} text-background text-sm px-3 py-1`}>
+              {locationData.airQuality.status.charAt(0).toUpperCase() + locationData.airQuality.status.slice(1).replace('-', ' ')}
             </Badge>
           </div>
 
@@ -116,7 +137,7 @@ const AirQualityMetrics = () => {
         <MetricCard
           icon={<Wind className="w-4 h-4" />}
           title="PM2.5"
-          value={68}
+          value={locationData.airQuality.pm25}
           unit="μg/m³"
           trend="up"
           trendValue="+12%"
@@ -126,7 +147,7 @@ const AirQualityMetrics = () => {
         <MetricCard
           icon={<Eye className="w-4 h-4" />}
           title="PM10"
-          value={99}
+          value={locationData.airQuality.pm10}
           unit="μg/m³"
           trend="down"
           trendValue="-5%"
@@ -136,7 +157,7 @@ const AirQualityMetrics = () => {
         <MetricCard
           icon={<Zap className="w-4 h-4" />}
           title="CO₂"
-          value={468}
+          value={locationData.airQuality.co2}
           unit="ppm"
           trend="up"
           trendValue="+8%"
@@ -146,7 +167,7 @@ const AirQualityMetrics = () => {
         <MetricCard
           icon={<Activity className="w-4 h-4" />}
           title="Ozone"
-          value={100}
+          value={locationData.airQuality.ozone}
           unit="μg/m³"
           trend="stable"
           description="Ground-level ozone concentration"

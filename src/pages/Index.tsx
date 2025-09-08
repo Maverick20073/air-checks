@@ -7,13 +7,16 @@ import LiveGlobalMap from "@/components/LiveGlobalMap";
 import HistoricalChart from "@/components/HistoricalChart";
 import AdvancedAlerts from "@/components/AdvancedAlerts";
 import HealthRecommendations from "@/components/HealthRecommendations";
+import { LocationData, getLocationById } from "@/data/locations";
 
 const Index = () => {
-  const [selectedLocation, setSelectedLocation] = useState<string>("Mumbai");
+  const [selectedLocationData, setSelectedLocationData] = useState<LocationData | null>(
+    getLocationById('mumbai') // Default to Mumbai
+  );
   const [activeTab, setActiveTab] = useState("overview");
 
-  const handleLocationSelect = (location: string) => {
-    setSelectedLocation(location);
+  const handleLocationSelect = (locationData: LocationData) => {
+    setSelectedLocationData(locationData);
   };
 
   return (
@@ -47,19 +50,19 @@ const Index = () => {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8">
-            <AirQualityMetrics />
+            <AirQualityMetrics locationData={selectedLocationData} />
           </TabsContent>
 
           <TabsContent value="historical" className="space-y-8">
-            <HistoricalChart />
+            <HistoricalChart locationData={selectedLocationData} />
           </TabsContent>
 
           <TabsContent value="alerts" className="space-y-8">
-            <AdvancedAlerts />
+            <AdvancedAlerts locationData={selectedLocationData} />
           </TabsContent>
 
           <TabsContent value="health" className="space-y-8">
-            <HealthRecommendations />
+            <HealthRecommendations locationData={selectedLocationData} />
           </TabsContent>
 
           <TabsContent value="global" className="space-y-8">

@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from "recharts";
 import { Calendar, TrendingDown, TrendingUp, BarChart3, Download } from "lucide-react";
+import { LocationData } from "@/data/locations";
 
-const HistoricalChart = () => {
+const HistoricalChart = ({ locationData }: { locationData?: LocationData | null }) => {
   const [timeRange, setTimeRange] = useState("24h");
   const [selectedMetric, setSelectedMetric] = useState("AQI");
 

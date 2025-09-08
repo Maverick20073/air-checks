@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Bell, AlertTriangle, CheckCircle, XCircle, Settings, Smartphone, Mail, Clock } from "lucide-react";
+import { LocationData } from "@/data/locations";
 
 interface Alert {
   id: string;
@@ -20,7 +21,7 @@ interface Alert {
   timestamp: Date;
 }
 
-const AdvancedAlerts = () => {
+const AdvancedAlerts = ({ locationData }: { locationData?: LocationData | null }) => {
   const [alerts, setAlerts] = useState<Alert[]>([
     {
       id: "1",
