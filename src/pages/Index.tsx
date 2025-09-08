@@ -1,12 +1,84 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Header from "@/components/Header";
+import LocationSearch from "@/components/LocationSearch";
+import AirQualityMetrics from "@/components/AirQualityMetrics";
+import LiveGlobalMap from "@/components/LiveGlobalMap";
+import HistoricalChart from "@/components/HistoricalChart";
+import AdvancedAlerts from "@/components/AdvancedAlerts";
+import HealthRecommendations from "@/components/HealthRecommendations";
 
 const Index = () => {
+  const [selectedLocation, setSelectedLocation] = useState<string>("Mumbai");
+  const [activeTab, setActiveTab] = useState("overview");
+
+  const handleLocationSelect = (location: string) => {
+    setSelectedLocation(location);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-gradient-air-quality">
+      <Header />
+      
+      <main className="container py-8">
+        {/* Location Search Section */}
+        <section className="mb-8">
+          <LocationSearch onLocationSelect={handleLocationSelect} />
+        </section>
+
+        {/* Main Content Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 bg-card/50 border border-border/30">
+            <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="historical" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Historical Data
+            </TabsTrigger>
+            <TabsTrigger value="alerts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Alerts
+            </TabsTrigger>
+            <TabsTrigger value="health" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Health Guide
+            </TabsTrigger>
+            <TabsTrigger value="global" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Global Map
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-8">
+            <AirQualityMetrics />
+          </TabsContent>
+
+          <TabsContent value="historical" className="space-y-8">
+            <HistoricalChart />
+          </TabsContent>
+
+          <TabsContent value="alerts" className="space-y-8">
+            <AdvancedAlerts />
+          </TabsContent>
+
+          <TabsContent value="health" className="space-y-8">
+            <HealthRecommendations />
+          </TabsContent>
+
+          <TabsContent value="global" className="space-y-8">
+            <LiveGlobalMap />
+          </TabsContent>
+        </Tabs>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-border/30 mt-16 py-8">
+        <div className="container text-center text-muted-foreground">
+          <p className="text-sm">
+            © 2024 AirCheckNow. Real-time air quality monitoring for a healthier world.
+          </p>
+          <p className="text-xs mt-2">
+            Data provided by environmental monitoring networks worldwide • Updated every 30 seconds
+          </p>
+        </div>
+      </footer>
     </div>
   );
 };

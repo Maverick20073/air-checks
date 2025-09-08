@@ -57,6 +57,27 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        // Air Quality specific colors
+        aqi: {
+          good: "hsl(var(--aqi-good))",
+          moderate: "hsl(var(--aqi-moderate))",
+          unhealthy: "hsl(var(--aqi-unhealthy))",
+          "very-unhealthy": "hsl(var(--aqi-very-unhealthy))",
+          hazardous: "hsl(var(--aqi-hazardous))",
+        },
+        live: "hsl(var(--live-indicator))",
+        warning: "hsl(var(--warning-glow))",
+      },
+      backgroundImage: {
+        'gradient-primary': 'var(--gradient-primary)',
+        'gradient-air-quality': 'var(--gradient-air-quality)',
+        'gradient-card': 'var(--gradient-card)',
+        'gradient-danger': 'var(--gradient-danger)',
+      },
+      boxShadow: {
+        'air-card': 'var(--shadow-air-card)',
+        'glow': 'var(--shadow-glow)',
+        'danger': 'var(--shadow-danger)',
       },
       borderRadius: {
         lg: "var(--radius)",

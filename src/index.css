@@ -2,41 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* AirCheckNow Design System - Air Quality Monitoring Theme */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Air Quality Theme - Deep Purple/Blue atmospheric colors */
+    --background: 251 25% 6%;        /* Deep atmospheric purple-blue */
+    --foreground: 240 15% 95%;       /* Clean white text */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card: 251 20% 8%;              /* Slightly lighter purple cards */
+    --card-foreground: 240 15% 95%; 
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover: 251 20% 8%;
+    --popover-foreground: 240 15% 95%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 280 100% 70%;         /* Bright purple for branding */
+    --primary-foreground: 240 15% 95%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 251 15% 12%;        /* Muted purple sections */
+    --secondary-foreground: 240 10% 85%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 251 15% 10%;            /* Subtle backgrounds */
+    --muted-foreground: 240 8% 65%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 280 60% 60%;           /* Accent purple */
+    --accent-foreground: 240 15% 95%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    /* AQI Status Colors */
+    --aqi-good: 120 60% 50%;         /* Green for good air */
+    --aqi-moderate: 45 90% 60%;      /* Yellow for moderate */
+    --aqi-unhealthy: 25 85% 55%;     /* Orange for unhealthy */
+    --aqi-very-unhealthy: 0 75% 60%; /* Red for very unhealthy */
+    --aqi-hazardous: 320 60% 40%;    /* Dark red for hazardous */
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --destructive: 0 75% 60%;
+    --destructive-foreground: 240 15% 95%;
 
-    --radius: 0.5rem;
+    --border: 251 15% 15%;           /* Subtle borders */
+    --input: 251 15% 12%;            /* Input backgrounds */
+    --ring: 280 100% 70%;            /* Focus rings */
+
+    /* Air Quality Specific */
+    --live-indicator: 120 100% 50%;  /* Live status green */
+    --warning-glow: 0 100% 50%;      /* Alert red glow */
+    
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(280 100% 70%), hsl(260 100% 60%));
+    --gradient-air-quality: linear-gradient(180deg, hsl(251 25% 6%), hsl(251 20% 8%));
+    --gradient-card: linear-gradient(145deg, hsl(251 20% 8%), hsl(251 15% 10%));
+    --gradient-danger: linear-gradient(135deg, hsl(0 75% 60%), hsl(25 85% 55%));
+    
+    /* Shadows & Effects */
+    --shadow-air-card: 0 8px 32px hsl(251 25% 3% / 0.8);
+    --shadow-glow: 0 0 30px hsl(280 100% 70% / 0.3);
+    --shadow-danger: 0 0 20px hsl(0 75% 60% / 0.4);
+    
+    /* Animations */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --animation-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+    --radius: 0.75rem;
 
     --sidebar-background: 0 0% 98%;
 
@@ -56,41 +81,73 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    /* Dark mode keeps the same atmospheric theme */
+    --background: 251 30% 4%;
+    --foreground: 240 15% 98%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 251 25% 6%;
+    --card-foreground: 240 15% 98%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 251 25% 6%;
+    --popover-foreground: 240 15% 98%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 280 100% 75%;
+    --primary-foreground: 251 25% 6%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 251 20% 8%;
+    --secondary-foreground: 240 15% 95%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 251 15% 8%;
+    --muted-foreground: 240 10% 70%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 280 70% 65%;
+    --accent-foreground: 240 15% 98%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 80% 65%;
+    --destructive-foreground: 240 15% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --border: 251 15% 12%;
+    --input: 251 15% 10%;
+    --ring: 280 100% 75%;
+    
+    --sidebar-background: 251 25% 5%;
+    --sidebar-foreground: 240 15% 95%;
+    --sidebar-primary: 280 100% 70%;
+    --sidebar-primary-foreground: 240 15% 98%;
+    --sidebar-accent: 251 20% 8%;
+    --sidebar-accent-foreground: 240 15% 95%;
+    --sidebar-border: 251 15% 12%;
+    --sidebar-ring: 280 100% 70%;
+  }
+
+  /* Custom utility classes */
+  .aqi-good { color: hsl(var(--aqi-good)); }
+  .aqi-moderate { color: hsl(var(--aqi-moderate)); }
+  .aqi-unhealthy { color: hsl(var(--aqi-unhealthy)); }
+  .aqi-very-unhealthy { color: hsl(var(--aqi-very-unhealthy)); }
+  .aqi-hazardous { color: hsl(var(--aqi-hazardous)); }
+  
+  .bg-aqi-good { background-color: hsl(var(--aqi-good)); }
+  .bg-aqi-moderate { background-color: hsl(var(--aqi-moderate)); }
+  .bg-aqi-unhealthy { background-color: hsl(var(--aqi-unhealthy)); }
+  .bg-aqi-very-unhealthy { background-color: hsl(var(--aqi-very-unhealthy)); }
+  .bg-aqi-hazardous { background-color: hsl(var(--aqi-hazardous)); }
+
+  .gradient-primary { background: var(--gradient-primary); }
+  .gradient-air-quality { background: var(--gradient-air-quality); }
+  .gradient-card { background: var(--gradient-card); }
+  .gradient-danger { background: var(--gradient-danger); }
+
+  .shadow-air-card { box-shadow: var(--shadow-air-card); }
+  .shadow-glow { box-shadow: var(--shadow-glow); }
+  .shadow-danger { box-shadow: var(--shadow-danger); }
+
+  .animate-live-pulse {
+    animation: var(--animation-pulse);
+  }
+
+  .transition-smooth {
+    transition: var(--transition-smooth);
   }
 }
 
