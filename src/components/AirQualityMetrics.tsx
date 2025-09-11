@@ -174,21 +174,6 @@ const AirQualityMetrics = ({ locationData }: { locationData: LocationData | null
         />
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-wrap gap-3 justify-center">
-        <Button variant="outline" size="sm">
-          View Historical Data
-        </Button>
-        <Button variant="outline" size="sm">
-          Set Alert
-        </Button>
-        <Button variant="outline" size="sm">
-          Share Location
-        </Button>
-        <Button variant="default" size="sm" className="bg-gradient-primary">
-          Get Health Recommendations
-        </Button>
-      </div>
     </div>
   );
 };
