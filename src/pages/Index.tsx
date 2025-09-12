@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import LocationSearch from "@/components/LocationSearch";
 import AirQualityMetrics from "@/components/AirQualityMetrics";
 import LiveGlobalMap from "@/components/LiveGlobalMap";
+import Globe3D from "@/components/Globe3D";
 import HistoricalChart from "@/components/HistoricalChart";
 import AdvancedAlerts from "@/components/AdvancedAlerts";
 import HealthRecommendations from "@/components/HealthRecommendations";
@@ -31,9 +32,12 @@ const Index = () => {
 
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 bg-card/50 border border-border/30">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-6 bg-card/50 border border-border/30">
             <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Overview
+            </TabsTrigger>
+            <TabsTrigger value="globe3d" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              3D Globe
             </TabsTrigger>
             <TabsTrigger value="historical" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Historical Data
@@ -45,12 +49,16 @@ const Index = () => {
               Health Guide
             </TabsTrigger>
             <TabsTrigger value="global" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              Global Map
+              2D Map
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8">
             <AirQualityMetrics locationData={selectedLocationData} />
+          </TabsContent>
+
+          <TabsContent value="globe3d" className="h-screen -mt-6">
+            <Globe3D />
           </TabsContent>
 
           <TabsContent value="historical" className="space-y-8">
