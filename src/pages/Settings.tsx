@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -6,17 +5,34 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Globe, Palette, Shield, User, Zap, Moon, Sun } from "lucide-react";
+import { Bell, Globe, Palette, Shield, User, Zap, Moon, Sun, Download, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/contexts/SettingsContext";
 import Header from "@/components/Header";
 
 const Settings = () => {
   const { toast } = useToast();
-  const [notifications, setNotifications] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
-  const [updateFrequency, setUpdateFrequency] = useState([15]);
-  const [language, setLanguage] = useState("en");
-  const [units, setUnits] = useState("metric");
+  const {
+    darkMode,
+    setDarkMode,
+    notifications,
+    setNotifications,
+    notificationPermission,
+    updateFrequency,
+    setUpdateFrequency,
+    language,
+    setLanguage,
+    units,
+    setUnits,
+    shareLocationData,
+    setShareLocationData,
+    anonymousAnalytics,
+    setAnonymousAnalytics,
+    exportData,
+    clearCache,
+    deleteAllData,
+    resetToDefaults,
+  } = useSettings();
 
   const handleSave = () => {
     toast({
@@ -26,15 +42,38 @@ const Settings = () => {
   };
 
   const handleReset = () => {
-    setNotifications(true);
-    setDarkMode(false);
-    setUpdateFrequency([15]);
-    setLanguage("en");
-    setUnits("metric");
+    resetToDefaults();
     toast({
       title: "Settings Reset",
       description: "All settings have been reset to default values.",
     });
+  };
+
+  const handleExportData = () => {
+    exportData();
+    toast({
+      title: "Data Exported",
+      description: "Your settings have been downloaded as a JSON file.",
+    });
+  };
+
+  const handleClearCache = () => {
+    clearCache();
+    toast({
+      title: "Cache Cleared",
+      description: "All cached data has been removed.",
+    });
+  };
+
+  const handleDeleteAllData = () => {
+    if (window.confirm("Are you sure you want to delete all data? This action cannot be undone.")) {
+      deleteAllData();
+      toast({
+        title: "Data Deleted",
+        description: "All data has been permanently deleted.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -89,17 +128,28 @@ const Settings = () => {
             <div className="space-y-3">
               <h4 className="font-medium">Update Frequency (minutes)</h4>
               <Slider
-                value={updateFrequency}
-                onValueChange={setUpdateFrequency}
+                value={[updateFrequency]}
+                onValueChange={(value) => setUpdateFrequency(value[0])}
                 max={60}
                 min={5}
                 step={5}
                 className="w-full"
               />
               <p className="text-sm text-muted-foreground text-center">
-                Every {updateFrequency[0]} minutes
+                Every {updateFrequency} minutes
               </p>
             </div>
+            
+            {notifications && notificationPermission !== 'granted' && (
+              <div className="p-3 bg-muted rounded-lg">
+                <p className="text-sm text-muted-foreground">
+                  {notificationPermission === 'denied' 
+                    ? "Notifications are blocked. Please enable them in your browser settings."
+                    : "Click the switch above to enable browser notifications."
+                  }
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -177,11 +227,17 @@ const Settings = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-sm">Share location data</span>
-                  <Switch defaultChecked={false} />
+                  <Switch 
+                    checked={shareLocationData}
+                    onCheckedChange={setShareLocationData}
+                  />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm">Anonymous analytics</span>
-                  <Switch defaultChecked={true} />
+                  <Switch 
+                    checked={anonymousAnalytics}
+                    onCheckedChange={setAnonymousAnalytics}
+                  />
                 </div>
               </div>
             </div>
@@ -200,14 +256,14 @@ const Settings = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-3">
+              <div className="space-y-3">
               <h4 className="font-medium">Data Management</h4>
               <div className="grid grid-cols-1 gap-3">
-                <Button variant="outline" size="sm">
-                  <Shield className="w-4 h-4 mr-2" />
+                <Button variant="outline" size="sm" onClick={handleExportData}>
+                  <Download className="w-4 h-4 mr-2" />
                   Export My Data
                 </Button>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" onClick={handleClearCache}>
                   <Zap className="w-4 h-4 mr-2" />
                   Clear Cache
                 </Button>
@@ -218,7 +274,13 @@ const Settings = () => {
 
             <div className="space-y-3">
               <h4 className="font-medium text-destructive">Danger Zone</h4>
-              <Button variant="destructive" size="sm" className="w-full">
+              <Button 
+                variant="destructive" 
+                size="sm" 
+                className="w-full"
+                onClick={handleDeleteAllData}
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
                 Delete All Data
               </Button>
             </div>
