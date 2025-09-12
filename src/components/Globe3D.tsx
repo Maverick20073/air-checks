@@ -256,6 +256,32 @@ const Globe3D: React.FC = () => {
         </Button>
       </div>
 
+      {/* Manual Zoom Controls */}
+      <div className="absolute bottom-20 right-4 z-10 flex flex-col gap-1">
+        <Button
+          onClick={() => {
+            // Manual zoom in logic would be implemented here
+            console.log('Zoom in');
+          }}
+          size="sm"
+          variant="outline"
+          className="bg-background/95 backdrop-blur-sm border-border/50 w-10 h-10 p-0"
+        >
+          +
+        </Button>
+        <Button
+          onClick={() => {
+            // Manual zoom out logic would be implemented here
+            console.log('Zoom out');
+          }}
+          size="sm"
+          variant="outline"
+          className="bg-background/95 backdrop-blur-sm border-border/50 w-10 h-10 p-0"
+        >
+          -
+        </Button>
+      </div>
+
       {/* 3D Canvas */}
       <Canvas
         camera={{ position: [0, 0, 15], fov: 45 }}
@@ -272,10 +298,10 @@ const Globe3D: React.FC = () => {
           
           {/* Controls */}
           <OrbitControls
-            enableZoom={true}
+            enableZoom={false}      // Disable scroll wheel zoom
             enablePan={true}
             enableRotate={true}
-            zoomSpeed={0.6}
+            zoomSpeed={0}           // Disable zoom speed
             panSpeed={0.5}
             rotateSpeed={0.4}
             minDistance={8}

@@ -154,8 +154,8 @@ export const useAQIData = () => {
 
     fetchAQIData();
     
-    // Update every 5 minutes
-    const interval = setInterval(fetchAQIData, 5 * 60 * 1000);
+    // Update every 45 minutes (as requested: 30-60 minutes)
+    const interval = setInterval(fetchAQIData, 45 * 60 * 1000);
     return () => clearInterval(interval);
   }, []);
 

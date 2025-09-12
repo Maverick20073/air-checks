@@ -46,9 +46,21 @@ const LiveGlobalMap = () => {
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
-    // Create map instance
-    const map = L.map(mapContainerRef.current).setView([20, 0], 2);
+    // Create map instance with disabled scroll wheel zoom
+    const map = L.map(mapContainerRef.current, {
+      scrollWheelZoom: false, // Disable scroll wheel zoom
+      doubleClickZoom: true,  // Keep double-click zoom
+      touchZoom: true,        // Keep pinch-to-zoom on mobile
+      boxZoom: true,         // Keep box zoom
+      keyboard: true         // Keep keyboard zoom
+    }).setView([20, 0], 2);
     mapRef.current = map;
+
+    // Add custom zoom control
+    const zoomControl = L.control.zoom({
+      position: 'topright'
+    });
+    zoomControl.addTo(map);
 
     // Add tile layer
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -165,7 +177,7 @@ const LiveGlobalMap = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setLiveUpdates(prev => prev + 1);
-    }, 30000); // Update every 30 seconds
+    }, 45 * 60 * 1000); // Update every 45 minutes
 
     return () => clearInterval(interval);
   }, []);
