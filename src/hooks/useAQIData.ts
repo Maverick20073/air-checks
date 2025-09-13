@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useSettings } from '@/contexts/SettingsContext';
 
 export interface AQILocation {
   id: string;
@@ -16,6 +17,39 @@ export const useAQIData = () => {
   const [locations, setLocations] = useState<AQILocation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { updateFrequency, checkAQIThreshold, userLocation } = useSettings();
+
+  const CACHE_KEY = 'aqi-data-cache';
+  const CACHE_EXPIRY_KEY = 'aqi-data-cache-expiry';
+
+  // Get cached data
+  const getCachedData = useCallback((): AQILocation[] | null => {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      const expiry = localStorage.getItem(CACHE_EXPIRY_KEY);
+      
+      if (cached && expiry) {
+        const expiryTime = parseInt(expiry);
+        if (Date.now() < expiryTime) {
+          return JSON.parse(cached);
+        }
+      }
+    } catch (error) {
+      console.error('Error reading cache:', error);
+    }
+    return null;
+  }, []);
+
+  // Set cached data
+  const setCachedData = useCallback((data: AQILocation[]) => {
+    try {
+      const expiryTime = Date.now() + (updateFrequency * 60 * 1000);
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      localStorage.setItem(CACHE_EXPIRY_KEY, expiryTime.toString());
+    } catch (error) {
+      console.error('Error setting cache:', error);
+    }
+  }, [updateFrequency]);
 
   // Mock data with global locations - in production, this would fetch from WAQI API
   const mockAQIData: AQILocation[] = [

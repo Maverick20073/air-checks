@@ -10,6 +10,18 @@ export interface SettingsContextType {
   setNotifications: (value: boolean) => void;
   notificationPermission: NotificationPermission;
   requestNotificationPermission: () => Promise<NotificationPermission>;
+  aqiThresholds: {
+    moderate: number;
+    unhealthy: number;
+    veryUnhealthy: number;
+    hazardous: number;
+  };
+  setAqiThresholds: (thresholds: {
+    moderate: number;
+    unhealthy: number;
+    veryUnhealthy: number;
+    hazardous: number;
+  }) => void;
   
   // Data updates
   updateFrequency: number;
@@ -23,6 +35,11 @@ export interface SettingsContextType {
   units: 'metric' | 'imperial';
   setUnits: (value: 'metric' | 'imperial') => void;
   
+  // Location
+  userLocation: { lat: number; lng: number } | null;
+  locationPermission: 'granted' | 'denied' | 'prompt' | 'unknown';
+  requestLocationPermission: () => Promise<void>;
+  
   // Privacy
   shareLocationData: boolean;
   setShareLocationData: (value: boolean) => void;
@@ -34,6 +51,9 @@ export interface SettingsContextType {
   clearCache: () => void;
   deleteAllData: () => void;
   resetToDefaults: () => void;
+  
+  // Notifications
+  checkAQIThreshold: (aqi: number, locationName: string) => void;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -48,6 +68,12 @@ const defaultSettings = {
   units: 'metric' as const,
   shareLocationData: false,
   anonymousAnalytics: true,
+  aqiThresholds: {
+    moderate: 51,
+    unhealthy: 101,
+    veryUnhealthy: 151,
+    hazardous: 201,
+  },
 };
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -58,7 +84,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [units, setUnitsState] = useState<'metric' | 'imperial'>(defaultSettings.units);
   const [shareLocationData, setShareLocationDataState] = useState(defaultSettings.shareLocationData);
   const [anonymousAnalytics, setAnonymousAnalyticsState] = useState(defaultSettings.anonymousAnalytics);
+  const [aqiThresholds, setAqiThresholdsState] = useState(defaultSettings.aqiThresholds);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationPermission, setLocationPermission] = useState<'granted' | 'denied' | 'prompt' | 'unknown'>('unknown');
 
   // Load settings from localStorage on mount
   useEffect(() => {
@@ -73,6 +102,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setUnitsState(settings.units ?? defaultSettings.units);
         setShareLocationDataState(settings.shareLocationData ?? defaultSettings.shareLocationData);
         setAnonymousAnalyticsState(settings.anonymousAnalytics ?? defaultSettings.anonymousAnalytics);
+        setAqiThresholdsState(settings.aqiThresholds ?? defaultSettings.aqiThresholds);
       } catch (error) {
         console.error('Failed to load settings:', error);
       }
@@ -94,6 +124,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       units,
       shareLocationData,
       anonymousAnalytics,
+      aqiThresholds,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   };
@@ -106,6 +137,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     units,
     shareLocationData,
     anonymousAnalytics,
+    aqiThresholds,
   ]);
 
   // Apply dark mode to document
@@ -144,6 +176,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setLanguage = (value: string) => {
     setLanguageState(value);
     document.documentElement.lang = value;
+    // Update i18n language
+    import('../i18n').then(({ default: i18n }) => {
+      i18n.changeLanguage(value);
+    });
   };
 
   const setUnits = (value: 'metric' | 'imperial') => {
@@ -152,10 +188,78 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const setShareLocationData = (value: boolean) => {
     setShareLocationDataState(value);
+    if (value && locationPermission !== 'granted') {
+      requestLocationPermission();
+    }
   };
 
   const setAnonymousAnalytics = (value: boolean) => {
     setAnonymousAnalyticsState(value);
+  };
+
+  const setAqiThresholds = (thresholds: {
+    moderate: number;
+    unhealthy: number;
+    veryUnhealthy: number;
+    hazardous: number;
+  }) => {
+    setAqiThresholdsState(thresholds);
+  };
+
+  const requestLocationPermission = async (): Promise<void> => {
+    if ('geolocation' in navigator) {
+      try {
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 300000 // 5 minutes
+          });
+        });
+        
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude
+        });
+        setLocationPermission('granted');
+      } catch (error) {
+        setLocationPermission('denied');
+        setShareLocationDataState(false);
+      }
+    } else {
+      setLocationPermission('denied');
+      setShareLocationDataState(false);
+    }
+  };
+
+  const checkAQIThreshold = (aqi: number, locationName: string) => {
+    if (!notifications || notificationPermission !== 'granted') return;
+
+    let message = '';
+    let shouldNotify = false;
+
+    if (aqi >= aqiThresholds.hazardous) {
+      message = `🚨 HAZARDOUS air quality in ${locationName}! AQI: ${aqi}. Avoid outdoor activities.`;
+      shouldNotify = true;
+    } else if (aqi >= aqiThresholds.veryUnhealthy) {
+      message = `⚠️ VERY UNHEALTHY air quality in ${locationName}! AQI: ${aqi}. Everyone should limit outdoor activities.`;
+      shouldNotify = true;
+    } else if (aqi >= aqiThresholds.unhealthy) {
+      message = `⚠️ UNHEALTHY air quality in ${locationName}! AQI: ${aqi}. Sensitive groups should avoid outdoor activities.`;
+      shouldNotify = true;
+    } else if (aqi >= aqiThresholds.moderate) {
+      message = `⚠️ MODERATE air quality in ${locationName}. AQI: ${aqi}. Sensitive individuals should consider limiting prolonged outdoor activities.`;
+      shouldNotify = true;
+    }
+
+    if (shouldNotify) {
+      new Notification('Air Quality Alert', {
+        body: message,
+        icon: '/favicon.ico',
+        tag: `aqi-${locationName}`,
+        requireInteraction: aqi >= aqiThresholds.unhealthy
+      });
+    }
   };
 
   const exportData = () => {
@@ -167,6 +271,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       units,
       shareLocationData,
       anonymousAnalytics,
+      aqiThresholds,
+      userLocation,
     };
 
     const dataStr = JSON.stringify(settings, null, 2);
@@ -225,6 +331,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setUnitsState(defaultSettings.units);
     setShareLocationDataState(defaultSettings.shareLocationData);
     setAnonymousAnalyticsState(defaultSettings.anonymousAnalytics);
+    setAqiThresholdsState(defaultSettings.aqiThresholds);
+    setUserLocation(null);
+    setLocationPermission('unknown');
   };
 
   const value: SettingsContextType = {
@@ -234,12 +343,17 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setNotifications,
     notificationPermission,
     requestNotificationPermission,
+    aqiThresholds,
+    setAqiThresholds,
     updateFrequency,
     setUpdateFrequency,
     language,
     setLanguage,
     units,
     setUnits,
+    userLocation,
+    locationPermission,
+    requestLocationPermission,
     shareLocationData,
     setShareLocationData,
     anonymousAnalytics,
@@ -248,6 +362,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     clearCache,
     deleteAllData,
     resetToDefaults,
+    checkAQIThreshold,
   };
 
   return (

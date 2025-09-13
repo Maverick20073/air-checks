@@ -5,25 +5,34 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Globe, Palette, Shield, User, Zap, Moon, Sun, Download, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Bell, Globe, Palette, Shield, User, Zap, Moon, Sun, Download, Trash2, MapPin, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/contexts/SettingsContext";
+import { useTranslation } from "react-i18next";
 import Header from "@/components/Header";
 
 const Settings = () => {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const {
     darkMode,
     setDarkMode,
     notifications,
     setNotifications,
     notificationPermission,
+    aqiThresholds,
+    setAqiThresholds,
     updateFrequency,
     setUpdateFrequency,
     language,
     setLanguage,
     units,
     setUnits,
+    userLocation,
+    locationPermission,
+    requestLocationPermission,
     shareLocationData,
     setShareLocationData,
     anonymousAnalytics,
@@ -36,32 +45,32 @@ const Settings = () => {
 
   const handleSave = () => {
     toast({
-      title: "Settings Saved",
-      description: "Your preferences have been updated successfully.",
+      title: t('settingsSaved'),
+      description: t('settingsSavedDesc'),
     });
   };
 
   const handleReset = () => {
     resetToDefaults();
     toast({
-      title: "Settings Reset",
-      description: "All settings have been reset to default values.",
+      title: t('settingsReset'),
+      description: t('settingsResetDesc'),
     });
   };
 
   const handleExportData = () => {
     exportData();
     toast({
-      title: "Data Exported",
-      description: "Your settings have been downloaded as a JSON file.",
+      title: t('dataExported'),
+      description: t('dataExportedDesc'),
     });
   };
 
   const handleClearCache = () => {
     clearCache();
     toast({
-      title: "Cache Cleared",
-      description: "All cached data has been removed.",
+      title: t('cacheCleared'),
+      description: t('cacheClearedDesc'),
     });
   };
 
@@ -69,8 +78,8 @@ const Settings = () => {
     if (window.confirm("Are you sure you want to delete all data? This action cannot be undone.")) {
       deleteAllData();
       toast({
-        title: "Data Deleted",
-        description: "All data has been permanently deleted.",
+        title: t('dataDeleted'),
+        description: t('dataDeletedDesc'),
         variant: "destructive",
       });
     }
@@ -82,10 +91,10 @@ const Settings = () => {
       <div className="container mx-auto py-8 space-y-8">
       <div className="text-center space-y-4">
         <h1 className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Settings
+          {t('settingsTitle')}
         </h1>
         <p className="text-muted-foreground">
-          Customize your AirCheckNow experience
+          {t('settingsDescription')}
         </p>
       </div>
 
@@ -95,17 +104,17 @@ const Settings = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Bell className="w-5 h-5 text-primary" />
-              Notifications
+              {t('notifications')}
             </CardTitle>
             <CardDescription>
-              Configure how you receive air quality alerts
+              {t('notificationsDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="font-medium">Push Notifications</h4>
-                <p className="text-sm text-muted-foreground">Receive alerts on your device</p>
+                <h4 className="font-medium">{t('pushNotifications')}</h4>
+                <p className="text-sm text-muted-foreground">{t('pushNotificationsDesc')}</p>
               </div>
               <Switch 
                 checked={notifications} 
@@ -113,20 +122,85 @@ const Settings = () => {
               />
             </div>
             
-            <div className="space-y-3">
-              <h4 className="font-medium">Alert Thresholds</h4>
-              <div className="grid grid-cols-2 gap-3">
-                <Badge variant="outline" className="text-health-moderate">
-                  Moderate: 51+ AQI
-                </Badge>
-                <Badge variant="outline" className="text-health-unhealthy">
-                  Unhealthy: 101+ AQI
-                </Badge>
+            <div className="space-y-4">
+              <h4 className="font-medium flex items-center gap-2">
+                <SettingsIcon className="w-4 h-4" />
+                {t('alertThresholds')}
+              </h4>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="moderate-threshold" className="text-xs text-muted-foreground">
+                    {t('moderate')} AQI
+                  </Label>
+                  <Input
+                    id="moderate-threshold"
+                    type="number"
+                    value={aqiThresholds.moderate}
+                    onChange={(e) => setAqiThresholds({
+                      ...aqiThresholds,
+                      moderate: parseInt(e.target.value) || 51
+                    })}
+                    min="0"
+                    max="100"
+                    className="h-8"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="unhealthy-threshold" className="text-xs text-muted-foreground">
+                    {t('unhealthy')} AQI
+                  </Label>
+                  <Input
+                    id="unhealthy-threshold"
+                    type="number"
+                    value={aqiThresholds.unhealthy}
+                    onChange={(e) => setAqiThresholds({
+                      ...aqiThresholds,
+                      unhealthy: parseInt(e.target.value) || 101
+                    })}
+                    min="51"
+                    max="200"
+                    className="h-8"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="very-unhealthy-threshold" className="text-xs text-muted-foreground">
+                    {t('veryUnhealthy')} AQI
+                  </Label>
+                  <Input
+                    id="very-unhealthy-threshold"
+                    type="number"
+                    value={aqiThresholds.veryUnhealthy}
+                    onChange={(e) => setAqiThresholds({
+                      ...aqiThresholds,
+                      veryUnhealthy: parseInt(e.target.value) || 151
+                    })}
+                    min="101"
+                    max="250"
+                    className="h-8"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="hazardous-threshold" className="text-xs text-muted-foreground">
+                    {t('hazardous')} AQI
+                  </Label>
+                  <Input
+                    id="hazardous-threshold"
+                    type="number"
+                    value={aqiThresholds.hazardous}
+                    onChange={(e) => setAqiThresholds({
+                      ...aqiThresholds,
+                      hazardous: parseInt(e.target.value) || 201
+                    })}
+                    min="151"
+                    max="400"
+                    className="h-8"
+                  />
+                </div>
               </div>
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-medium">Update Frequency (minutes)</h4>
+              <h4 className="font-medium">{t('updateFrequency')}</h4>
               <Slider
                 value={[updateFrequency]}
                 onValueChange={(value) => setUpdateFrequency(value[0])}
@@ -136,7 +210,7 @@ const Settings = () => {
                 className="w-full"
               />
               <p className="text-sm text-muted-foreground text-center">
-                Every {updateFrequency} minutes
+                {t('updateFrequencyDesc', { minutes: updateFrequency })}
               </p>
             </div>
             
@@ -158,10 +232,10 @@ const Settings = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Palette className="w-5 h-5 text-accent" />
-              Display & Appearance
+              {t('displayAppearance')}
             </CardTitle>
             <CardDescription>
-              Customize the look and feel
+              {t('displayAppearanceDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -169,9 +243,9 @@ const Settings = () => {
               <div>
                 <h4 className="font-medium flex items-center gap-2">
                   {darkMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                  Dark Mode
+                  {t('darkMode')}
                 </h4>
-                <p className="text-sm text-muted-foreground">Toggle dark/light theme</p>
+                <p className="text-sm text-muted-foreground">{t('darkModeDesc')}</p>
               </div>
               <Switch 
                 checked={darkMode} 
@@ -180,14 +254,14 @@ const Settings = () => {
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-medium">Units</h4>
+              <h4 className="font-medium">{t('units')}</h4>
               <Select value={units} onValueChange={setUnits}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="metric">Metric (µg/m³)</SelectItem>
-                  <SelectItem value="imperial">Imperial (ppm)</SelectItem>
+                  <SelectItem value="metric">{t('metric')}</SelectItem>
+                  <SelectItem value="imperial">{t('imperial')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -199,47 +273,65 @@ const Settings = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Globe className="w-5 h-5 text-success" />
-              Location & Privacy
+              {t('locationPrivacy')}
             </CardTitle>
             <CardDescription>
-              Manage location access and privacy settings
+              {t('locationPrivacyDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-3">
-              <h4 className="font-medium">Default Language</h4>
+              <h4 className="font-medium">{t('defaultLanguage')}</h4>
               <Select value={language} onValueChange={setLanguage}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="en">English</SelectItem>
-                  <SelectItem value="hi">हिंदी (Hindi)</SelectItem>
-                  <SelectItem value="bn">বাংলা (Bengali)</SelectItem>
-                  <SelectItem value="te">తెలుగు (Telugu)</SelectItem>
-                  <SelectItem value="mr">मराठी (Marathi)</SelectItem>
+                  <SelectItem value="en">🇺🇸 English</SelectItem>
+                  <SelectItem value="hi">🇮🇳 हिंदी (Hindi)</SelectItem>
+                  <SelectItem value="bn">🇧🇩 বাংলা (Bengali)</SelectItem>
+                  <SelectItem value="te">🇮🇳 తెలుగు (Telugu)</SelectItem>
+                  <SelectItem value="mr">🇮🇳 मराठी (Marathi)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="space-y-3">
-              <h4 className="font-medium">Privacy Options</h4>
-              <div className="space-y-2">
+            <div className="space-y-4">
+              <h4 className="font-medium">{t('privacyOptions')}</h4>
+              <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm">Share location data</span>
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    <div>
+                      <span className="text-sm font-medium">{t('shareLocationData')}</span>
+                      {userLocation && (
+                        <p className="text-xs text-muted-foreground">
+                          Current: {userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                   <Switch 
                     checked={shareLocationData}
                     onCheckedChange={setShareLocationData}
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm">Anonymous analytics</span>
+                  <span className="text-sm">{t('anonymousAnalytics')}</span>
                   <Switch 
                     checked={anonymousAnalytics}
                     onCheckedChange={setAnonymousAnalytics}
                   />
                 </div>
               </div>
+              
+              {locationPermission === 'denied' && shareLocationData && (
+                <div className="p-3 bg-muted rounded-lg">
+                  <p className="text-sm text-muted-foreground">
+                    Location access is blocked. Please enable it in your browser settings to use location-based features.
+                  </p>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -249,23 +341,23 @@ const Settings = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="w-5 h-5 text-secondary" />
-              Account & Data
+              {t('accountData')}
             </CardTitle>
             <CardDescription>
-              Manage your account and stored data
+              {t('accountDataDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
               <div className="space-y-3">
-              <h4 className="font-medium">Data Management</h4>
+              <h4 className="font-medium">{t('dataManagement')}</h4>
               <div className="grid grid-cols-1 gap-3">
                 <Button variant="outline" size="sm" onClick={handleExportData}>
                   <Download className="w-4 h-4 mr-2" />
-                  Export My Data
+                  {t('exportMyData')}
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleClearCache}>
                   <Zap className="w-4 h-4 mr-2" />
-                  Clear Cache
+                  {t('clearCache')}
                 </Button>
               </div>
             </div>
@@ -273,7 +365,7 @@ const Settings = () => {
             <Separator />
 
             <div className="space-y-3">
-              <h4 className="font-medium text-destructive">Danger Zone</h4>
+              <h4 className="font-medium text-destructive">{t('dangerZone')}</h4>
               <Button 
                 variant="destructive" 
                 size="sm" 
@@ -281,7 +373,7 @@ const Settings = () => {
                 onClick={handleDeleteAllData}
               >
                 <Trash2 className="w-4 h-4 mr-2" />
-                Delete All Data
+                {t('deleteAllData')}
               </Button>
             </div>
           </CardContent>
@@ -291,10 +383,10 @@ const Settings = () => {
       {/* Action Buttons */}
       <div className="flex justify-center gap-4 pt-6">
         <Button onClick={handleSave} className="bg-gradient-primary">
-          Save Settings
+          {t('saveSettings')}
         </Button>
         <Button variant="outline" onClick={handleReset}>
-          Reset to Defaults
+          {t('resetToDefaults')}
         </Button>
       </div>
       </div>
