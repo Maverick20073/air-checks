@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Globe, TrendingUp, MapPin } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { RefreshCw, Globe, TrendingUp, MapPin, Search, Plus, Minus } from "lucide-react";
 import L from 'leaflet';
+import 'leaflet.heat';
 import { useAQIData } from '@/hooks/useAQIData';
 
 const LiveGlobalMap = () => {
@@ -11,10 +13,11 @@ const LiveGlobalMap = () => {
   const [liveUpdates, setLiveUpdates] = useState(1);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const markersRef = useRef<L.Marker[]>([]);
+  const heatLayerRef = useRef<any>(null);
 
   const getStatusColor = (status: string) => {
     const normalizedStatus = status.toLowerCase().replace(/\s+/g, "-");
@@ -52,64 +55,58 @@ const LiveGlobalMap = () => {
       doubleClickZoom: true,  // Keep double-click zoom
       touchZoom: true,        // Keep pinch-to-zoom on mobile
       boxZoom: true,         // Keep box zoom
-      keyboard: true         // Keep keyboard zoom
+      keyboard: true,        // Keep keyboard zoom
+      zoomControl: false     // Disable default zoom control
     }).setView([20, 0], 2);
     mapRef.current = map;
-
-    // Add custom zoom control
-    const zoomControl = L.control.zoom({
-      position: 'topright'
-    });
-    zoomControl.addTo(map);
 
     // Add tile layer
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors'
     }).addTo(map);
 
-    // Custom marker function
-    const createCustomMarker = (location: any) => {
-      const color = getAQIColor(location.aqi);
-      const size = Math.max(8, Math.min(20, location.aqi / 15));
-      
-      const customIcon = L.divIcon({
-        html: `
-          <div style="
-            background-color: ${color};
-            width: ${size}px;
-            height: ${size}px;
-            border-radius: 50%;
-            border: 2px solid white;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 10px;
-            font-weight: bold;
-          ">
-            ${location.aqi}
-          </div>
-        `,
-        className: 'aqi-marker',
-        iconSize: [size + 4, size + 4],
-        iconAnchor: [(size + 4) / 2, (size + 4) / 2]
-      });
-
-      return L.marker([location.lat, location.lng], { icon: customIcon });
-    };
-
-    // Add markers when locations are loaded
+    // Create heatmap when locations are loaded
     if (locations.length > 0) {
-      markersRef.current.forEach(marker => marker.remove());
-      markersRef.current = [];
+      // Remove existing heat layer
+      if (heatLayerRef.current) {
+        map.removeLayer(heatLayerRef.current);
+      }
 
+      // Convert AQI data to heatmap format [lat, lng, intensity]
+      const heatData = locations.map(location => [
+        location.lat, 
+        location.lng, 
+        Math.min(location.aqi / 300, 1) // Normalize AQI to 0-1 scale
+      ]);
+
+      // Create heat layer with gradient colors
+      const heatLayer = (L as any).heatLayer(heatData, {
+        radius: 25,
+        blur: 20,
+        maxZoom: 18,
+        gradient: {
+          0.0: '#10B981', // Good - Green
+          0.17: '#F59E0B', // Moderate - Yellow  
+          0.33: '#F97316', // Unhealthy for Sensitive - Orange
+          0.5: '#EF4444',  // Unhealthy - Red
+          0.67: '#8B5CF6', // Very Unhealthy - Purple
+          1.0: '#7F1D1D'   // Hazardous - Maroon
+        }
+      }).addTo(map);
+      
+      heatLayerRef.current = heatLayer;
+
+      // Add invisible markers for tooltips
       locations.forEach(location => {
-        const marker = createCustomMarker(location);
-        
+        const marker = L.circleMarker([location.lat, location.lng], {
+          radius: 8,
+          fillOpacity: 0,
+          stroke: false
+        });
+
         // Create tooltip content
         const tooltipContent = `
-          <div class="p-2 min-w-48">
+          <div class="p-3 min-w-48">
             <div class="flex items-center gap-2 mb-2">
               <div class="w-3 h-3 rounded-full" style="background-color: ${getAQIColor(location.aqi)}"></div>
               <h3 class="font-semibold text-sm">${location.name}</h3>
@@ -150,8 +147,6 @@ const LiveGlobalMap = () => {
             map.setView([location.lat, location.lng], 8);
           })
           .addTo(map);
-
-        markersRef.current.push(marker);
       });
     }
 
@@ -163,6 +158,35 @@ const LiveGlobalMap = () => {
       }
     };
   }, [locations, getAQIColor]);
+
+  const handleSearch = () => {
+    if (!searchQuery.trim() || !mapRef.current) return;
+    
+    const location = locations.find(loc => 
+      loc.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    
+    if (location) {
+      setSelectedLocation(location);
+      mapRef.current.setView([location.lat, location.lng], 8);
+    }
+  };
+
+  const handleZoomIn = () => {
+    if (mapRef.current) {
+      mapRef.current.zoomIn();
+    }
+  };
+
+  const handleZoomOut = () => {
+    if (mapRef.current) {
+      mapRef.current.zoomOut();
+    }
+  };
+
+  const filteredLocations = locations.filter(location =>
+    location.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -219,6 +243,57 @@ const LiveGlobalMap = () => {
           </div>
         </div>
 
+        {/* Search Bar */}
+        <div className="flex gap-2 mb-4">
+          <div className="flex-1 relative">
+            <Input
+              type="text"
+              placeholder="Search for a city..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              className="pr-10"
+            />
+            <Button
+              onClick={handleSearch}
+              size="sm"
+              variant="ghost"
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
+            >
+              <Search className="w-4 h-4" />
+            </Button>
+            
+            {/* Search Results */}
+            {searchQuery && filteredLocations.length > 0 && (
+              <Card className="absolute top-12 left-0 w-full max-h-48 overflow-y-auto bg-background/95 backdrop-blur-sm border-border/50 z-10">
+                {filteredLocations.map((location) => (
+                  <button
+                    key={location.id}
+                    onClick={() => {
+                      setSearchQuery(location.name);
+                      setSelectedLocation(location);
+                      if (mapRef.current) {
+                        mapRef.current.setView([location.lat, location.lng], 8);
+                      }
+                    }}
+                    className="w-full text-left p-2 hover:bg-muted/50 text-sm border-b border-border/20 last:border-b-0"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>{location.name}</span>
+                      <Badge 
+                        variant="secondary"
+                        style={{ backgroundColor: getAQIColor(location.aqi), color: 'white' }}
+                      >
+                        {location.aqi}
+                      </Badge>
+                    </div>
+                  </button>
+                ))}
+              </Card>
+            )}
+          </div>
+        </div>
+
         {/* Interactive Map */}
         <div className="relative">
           <div className="bg-gradient-air-quality rounded-lg border border-border/30 overflow-hidden">
@@ -244,6 +319,26 @@ const LiveGlobalMap = () => {
                 <div ref={mapContainerRef} className="w-full h-full" />
               )}
             </div>
+          </div>
+
+          {/* Manual Zoom Controls */}
+          <div className="absolute top-4 right-4 flex flex-col gap-1">
+            <Button
+              onClick={handleZoomIn}
+              size="sm"
+              variant="outline"
+              className="bg-background/95 backdrop-blur-sm border-border/50 w-10 h-10 p-0"
+            >
+              <Plus className="w-4 h-4" />
+            </Button>
+            <Button
+              onClick={handleZoomOut}
+              size="sm"
+              variant="outline"
+              className="bg-background/95 backdrop-blur-sm border-border/50 w-10 h-10 p-0"
+            >
+              <Minus className="w-4 h-4" />
+            </Button>
           </div>
 
           {/* Selected Location Details */}

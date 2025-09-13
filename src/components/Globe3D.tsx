@@ -1,20 +1,23 @@
 import React, { useRef, useState, useEffect, Suspense } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Html, Sphere, useTexture } from '@react-three/drei';
+import { OrbitControls, Sphere, useTexture } from '@react-three/drei';
 import { useAQIData } from '@/hooks/useAQIData';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { RotateCcw, Search, Eye, EyeOff } from 'lucide-react';
+import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { RotateCcw, Search, Eye, EyeOff, Plus, Minus } from 'lucide-react';
 import * as THREE from 'three';
 
 interface GlobeProps {
   autoRotate: boolean;
   selectedLocation: string | null;
+  onLocationHover: (location: any) => void;
+  hoveredLocation: any;
 }
 
-const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation }) => {
+const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationHover, hoveredLocation }) => {
   const meshRef = useRef<THREE.Mesh>(null);
   const { locations, getAQIColor } = useAQIData();
   const { camera } = useThree();
@@ -75,49 +78,26 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation }) => {
         return (
           <group key={location.id} position={position}>
             {/* AQI Marker */}
-            <Sphere args={[0.1, 16, 16]}>
+            <Sphere 
+              args={[0.08, 16, 16]}
+              onPointerEnter={() => onLocationHover(location)}
+              onPointerLeave={() => onLocationHover(null)}
+            >
               <meshBasicMaterial 
                 color={color} 
                 transparent 
-                opacity={0.8}
+                opacity={0.9}
               />
             </Sphere>
             
             {/* Glow Effect */}
-            <Sphere args={[0.15, 16, 16]}>
+            <Sphere args={[0.12, 16, 16]}>
               <meshBasicMaterial 
                 color={color} 
                 transparent 
-                opacity={0.3}
+                opacity={0.2}
               />
             </Sphere>
-
-            {/* Tooltip */}
-            <Html
-              distanceFactor={15}
-              position={[0, 0.2, 0]}
-              style={{ pointerEvents: 'none' }}
-            >
-              <Card className="p-3 min-w-[200px] bg-background/95 backdrop-blur-sm border-border/50">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-sm">{location.name}</h3>
-                    <Badge 
-                      variant="secondary"
-                      style={{ backgroundColor: color, color: 'white' }}
-                    >
-                      {location.aqi}
-                    </Badge>
-                  </div>
-                  <div className="text-xs text-muted-foreground space-y-1">
-                    <div>Status: <span className="capitalize">{location.status}</span></div>
-                    <div>Main Pollutant: {location.mainPollutant}</div>
-                    <div>Health Advice: {location.healthAdvice}</div>
-                    <div>Updated: {location.lastUpdated}</div>
-                  </div>
-                </div>
-              </Card>
-            </Html>
           </group>
         );
       })}
@@ -158,6 +138,8 @@ const Globe3D: React.FC = () => {
   const [autoRotate, setAutoRotate] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
+  const [hoveredLocation, setHoveredLocation] = useState<any>(null);
+  const controlsRef = useRef<any>(null);
   const { locations, isLoading } = useAQIData();
 
   const handleSearch = () => {
@@ -169,6 +151,24 @@ const Globe3D: React.FC = () => {
   const filteredLocations = locations.filter(location =>
     location.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleZoomIn = () => {
+    if (controlsRef.current) {
+      const camera = controlsRef.current.object;
+      const distance = camera.position.distanceTo(controlsRef.current.target);
+      const newDistance = Math.max(distance * 0.8, 8);
+      camera.position.setLength(newDistance);
+    }
+  };
+
+  const handleZoomOut = () => {
+    if (controlsRef.current) {
+      const camera = controlsRef.current.object;
+      const distance = camera.position.distanceTo(controlsRef.current.target);
+      const newDistance = Math.min(distance * 1.2, 50);
+      camera.position.setLength(newDistance);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -182,7 +182,8 @@ const Globe3D: React.FC = () => {
   }
 
   return (
-    <div className="relative w-full h-screen bg-gradient-to-b from-blue-900/20 to-blue-950/40">
+    <TooltipProvider>
+      <div className="relative w-full h-screen bg-gradient-to-b from-blue-900/20 to-blue-950/40">
       {/* Search Controls */}
       <div className="absolute top-4 left-4 z-10 flex gap-2">
         <div className="flex items-center gap-2">
@@ -259,26 +260,20 @@ const Globe3D: React.FC = () => {
       {/* Manual Zoom Controls */}
       <div className="absolute bottom-20 right-4 z-10 flex flex-col gap-1">
         <Button
-          onClick={() => {
-            // Manual zoom in logic would be implemented here
-            console.log('Zoom in');
-          }}
+          onClick={handleZoomIn}
           size="sm"
           variant="outline"
           className="bg-background/95 backdrop-blur-sm border-border/50 w-10 h-10 p-0"
         >
-          +
+          <Plus className="w-4 h-4" />
         </Button>
         <Button
-          onClick={() => {
-            // Manual zoom out logic would be implemented here
-            console.log('Zoom out');
-          }}
+          onClick={handleZoomOut}
           size="sm"
           variant="outline"
           className="bg-background/95 backdrop-blur-sm border-border/50 w-10 h-10 p-0"
         >
-          -
+          <Minus className="w-4 h-4" />
         </Button>
       </div>
 
@@ -294,10 +289,16 @@ const Globe3D: React.FC = () => {
           <pointLight position={[-10, -10, -5]} intensity={0.5} />
           
           {/* Globe */}
-          <Globe autoRotate={autoRotate} selectedLocation={selectedLocation} />
+          <Globe 
+            autoRotate={autoRotate} 
+            selectedLocation={selectedLocation}
+            onLocationHover={setHoveredLocation}
+            hoveredLocation={hoveredLocation}
+          />
           
           {/* Controls */}
           <OrbitControls
+            ref={controlsRef}
             enableZoom={false}      // Disable scroll wheel zoom
             enablePan={true}
             enableRotate={true}
@@ -314,18 +315,45 @@ const Globe3D: React.FC = () => {
       {/* Legend */}
       <AQILegend />
 
+      {/* Hover Tooltip */}
+      {hoveredLocation && (
+        <Card className="absolute top-20 left-4 p-3 bg-background/95 backdrop-blur-sm border-border/50 max-w-xs">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-sm">{hoveredLocation.name}</h3>
+              <Badge 
+                variant="secondary"
+                style={{ backgroundColor: hoveredLocation.aqi <= 50 ? '#10B981' : hoveredLocation.aqi <= 100 ? '#F59E0B' : hoveredLocation.aqi <= 150 ? '#F97316' : hoveredLocation.aqi <= 200 ? '#EF4444' : hoveredLocation.aqi <= 300 ? '#8B5CF6' : '#7F1D1D', color: 'white' }}
+              >
+                {hoveredLocation.aqi}
+              </Badge>
+            </div>
+            <div className="text-xs text-muted-foreground space-y-1">
+              <div>Status: <span className="capitalize">{hoveredLocation.status}</span></div>
+              <div>Main Pollutant: {hoveredLocation.mainPollutant}</div>
+              <div className="text-xs">
+                <strong>Health Advice:</strong><br />
+                {hoveredLocation.healthAdvice}
+              </div>
+              <div>Updated: {hoveredLocation.lastUpdated}</div>
+            </div>
+          </div>
+        </Card>
+      )}
+
       {/* Info Panel */}
       <Card className="absolute bottom-4 right-4 p-4 bg-background/95 backdrop-blur-sm border-border/50 max-w-sm">
         <h3 className="font-semibold text-sm mb-2">Interactive 3D Globe</h3>
         <div className="text-xs text-muted-foreground space-y-1">
           <p>• Click and drag to rotate the globe</p>
-          <p>• Scroll to zoom in/out</p>
+          <p>• Use +/- buttons to zoom in/out</p>
           <p>• Search for cities to focus view</p>
           <p>• Toggle auto-rotation on/off</p>
           <p>• Hover over markers for AQI details</p>
         </div>
       </Card>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 };
 
