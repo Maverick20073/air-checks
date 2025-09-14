@@ -19,17 +19,21 @@ interface GlobeProps {
 
 const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationHover, hoveredLocation }) => {
   const meshRef = useRef<THREE.Mesh>(null);
+  const overlayRef = useRef<THREE.Mesh>(null);
   const { locations, getAQIColor } = useAQIData();
   const { camera } = useThree();
   
-  // Load Earth texture (using a blue texture as fallback)
+  // Load Earth texture
   const earthTexture = useTexture('/earth.jpg', (texture) => {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   });
 
   useFrame((state, delta) => {
     if (meshRef.current && autoRotate) {
-      meshRef.current.rotation.y += delta * 0.1;
+      meshRef.current.rotation.y += delta * 0.05;
+    }
+    if (overlayRef.current && autoRotate) {
+      overlayRef.current.rotation.y += delta * 0.05;
     }
   });
 
@@ -44,6 +48,89 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationH
       radius * Math.sin(phi) * Math.sin(theta)
     );
   };
+
+  // Create AQI overlay texture
+  useEffect(() => {
+    if (!overlayRef.current) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) return;
+
+    // Clear canvas with transparent background
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Create gradient overlays for regions based on AQI data
+    locations.forEach((location) => {
+      const x = ((location.lng + 180) / 360) * canvas.width;
+      const y = ((90 - location.lat) / 180) * canvas.height;
+      
+      // Create radial gradient for each location
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, 80);
+      const color = getAQIColor(location.aqi);
+      
+      // Convert hex to rgba
+      const r = parseInt(color.slice(1, 3), 16);
+      const g = parseInt(color.slice(3, 5), 16);
+      const b = parseInt(color.slice(5, 7), 16);
+      
+      gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.8)`);
+      gradient.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.4)`);
+      gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      
+      ctx.fillStyle = gradient;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillRect(x - 80, y - 80, 160, 160);
+    });
+
+    // Apply additional regional color zones
+    const regions = [
+      // North America
+      { center: [40, -100], size: 200, color: getAQIColor(85) },
+      // Europe
+      { center: [50, 10], size: 150, color: getAQIColor(65) },
+      // Asia
+      { center: [35, 105], size: 250, color: getAQIColor(180) },
+      // Africa
+      { center: [0, 20], size: 200, color: getAQIColor(120) },
+      // South America
+      { center: [-15, -60], size: 180, color: getAQIColor(75) },
+      // Australia
+      { center: [-25, 135], size: 120, color: getAQIColor(45) },
+    ];
+
+    regions.forEach((region) => {
+      const x = ((region.center[1] + 180) / 360) * canvas.width;
+      const y = ((90 - region.center[0]) / 180) * canvas.height;
+      
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, region.size);
+      const color = region.color;
+      
+      const r = parseInt(color.slice(1, 3), 16);
+      const g = parseInt(color.slice(3, 5), 16);
+      const b = parseInt(color.slice(5, 7), 16);
+      
+      gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.3)`);
+      gradient.addColorStop(0.7, `rgba(${r}, ${g}, ${b}, 0.15)`);
+      gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      
+      ctx.fillStyle = gradient;
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillRect(x - region.size, y - region.size, region.size * 2, region.size * 2);
+    });
+
+    // Create texture from canvas
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    
+    if (overlayRef.current.material instanceof THREE.Material) {
+      (overlayRef.current.material as any).map = texture;
+      (overlayRef.current.material as any).needsUpdate = true;
+    }
+  }, [locations, getAQIColor]);
 
   // Focus camera on selected location
   useEffect(() => {
@@ -61,43 +148,52 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationH
 
   return (
     <group>
-      {/* Earth Globe */}
+      {/* Base Earth Globe */}
       <Sphere ref={meshRef} args={[5, 64, 64]}>
         <meshPhongMaterial 
           map={earthTexture} 
-          shininess={100}
-          specular={new THREE.Color(0x222222)}
+          shininess={30}
+          specular={new THREE.Color(0x111111)}
         />
       </Sphere>
 
-      {/* AQI Data Points */}
+      {/* AQI Color Overlay */}
+      <Sphere ref={overlayRef} args={[5.01, 64, 64]}>
+        <meshBasicMaterial 
+          transparent
+          opacity={0.7}
+          blending={THREE.MultiplyBlending}
+        />
+      </Sphere>
+
+      {/* Interactive AQI Points for hover */}
       {locations.map((location) => {
-        const position = latLngToVector3(location.lat, location.lng);
-        const color = getAQIColor(location.aqi);
+        const position = latLngToVector3(location.lat, location.lng, 5.05);
         
         return (
           <group key={location.id} position={position}>
-            {/* AQI Marker */}
             <Sphere 
-              args={[0.08, 16, 16]}
+              args={[0.05, 16, 16]}
               onPointerEnter={() => onLocationHover(location)}
               onPointerLeave={() => onLocationHover(null)}
             >
               <meshBasicMaterial 
-                color={color} 
+                color={getAQIColor(location.aqi)} 
                 transparent 
-                opacity={0.9}
+                opacity={hoveredLocation?.id === location.id ? 1 : 0.8}
               />
             </Sphere>
             
-            {/* Glow Effect */}
-            <Sphere args={[0.12, 16, 16]}>
-              <meshBasicMaterial 
-                color={color} 
-                transparent 
-                opacity={0.2}
-              />
-            </Sphere>
+            {/* Pulse effect on hover */}
+            {hoveredLocation?.id === location.id && (
+              <Sphere args={[0.1, 16, 16]}>
+                <meshBasicMaterial 
+                  color={getAQIColor(location.aqi)} 
+                  transparent 
+                  opacity={0.3}
+                />
+              </Sphere>
+            )}
           </group>
         );
       })}
