@@ -1,33 +1,62 @@
 import React, { useRef, useState, useEffect, Suspense } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Sphere, useTexture } from '@react-three/drei';
-import { useAQIData } from '@/hooks/useAQIData';
+import { Canvas, useFrame, useThree, useLoader } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import * as THREE from 'three';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { RotateCcw, Search, Eye, EyeOff, Plus, Minus } from 'lucide-react';
-import * as THREE from 'three';
+import { useAQIData } from '@/hooks/useAQIData';
+
+// Minimal location type used locally for better DX
+interface LocationItem {
+  id: string | number;
+  name: string;
+  lat: number;
+  lng: number;
+  aqi: number;
+  status?: string;
+  mainPollutant?: string;
+  healthAdvice?: string;
+  lastUpdated?: string;
+}
 
 interface GlobeProps {
   autoRotate: boolean;
   selectedLocation: string | null;
-  onLocationHover: (location: any) => void;
-  hoveredLocation: any;
+  onLocationHover: (location: LocationItem | null) => void;
+  hoveredLocation: LocationItem | null;
 }
 
-const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationHover, hoveredLocation }) => {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const { locations, getAQIColor } = useAQIData();
-  const { camera } = useThree();
-  
-  // Load Earth texture
-  const earthTexture = useTexture('/earth.jpg', (texture) => {
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  });
+// Helper for AQI colors (keeps logic in one place)
+const getAQIColorHex = (aqi: number) => {
+  if (aqi <= 50) return '#10B981';
+  if (aqi <= 100) return '#F59E0B';
+  if (aqi <= 150) return '#F97316';
+  if (aqi <= 200) return '#EF4444';
+  if (aqi <= 300) return '#8B5CF6';
+  return '#7F1D1D';
+};
 
-  useFrame((state, delta) => {
+const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationHover, hoveredLocation }) => {
+  const meshRef = useRef<THREE.Mesh | null>(null);
+  // useAQIData is used here as well (original pattern) — it should return { locations, getAQIColor, isLoading }
+  // we defensively type as any to avoid TypeScript errors if your real hook returns slightly different shapes
+  const { locations = [], getAQIColor } = (useAQIData() as any) || {};
+
+  // load texture safely
+  const earthTexture = useLoader(THREE.TextureLoader, '/earth.jpg');
+  useEffect(() => {
+    if (earthTexture) {
+      earthTexture.wrapS = earthTexture.wrapT = THREE.RepeatWrapping;
+      earthTexture.needsUpdate = true;
+    }
+  }, [earthTexture]);
+
+  // Auto rotate the globe mesh
+  useFrame((_, delta) => {
     if (meshRef.current && autoRotate) {
       meshRef.current.rotation.y += delta * 0.05;
     }
@@ -45,103 +74,127 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationH
     );
   };
 
-  // Focus camera on selected location
+  // smooth camera animation to a target position whenever selectedLocation changes
+  const { camera } = useThree();
+  const [cameraTarget, setCameraTarget] = useState<THREE.Vector3 | null>(null);
+  const [isCameraMoving, setIsCameraMoving] = useState(false);
+
   useEffect(() => {
-    if (selectedLocation && camera) {
-      const location = locations.find(loc => 
-        loc.name.toLowerCase().includes(selectedLocation.toLowerCase())
-      );
-      if (location) {
-        const position = latLngToVector3(location.lat, location.lng, 15);
-        camera.position.copy(position);
-        camera.lookAt(0, 0, 0);
+    if (!selectedLocation) {
+      // if cleared, reset to default view
+      setCameraTarget(new THREE.Vector3(0, 0, 15));
+      setIsCameraMoving(true);
+      return;
+    }
+
+    const found = (locations as LocationItem[]).find((loc) =>
+      loc.name.toLowerCase().includes(selectedLocation.toLowerCase())
+    );
+
+    if (found) {
+      const pos = latLngToVector3(found.lat, found.lng, 15);
+      setCameraTarget(pos);
+      setIsCameraMoving(true);
+    }
+  }, [selectedLocation, locations]);
+
+  // animate camera position using useFrame (lerp)
+  useFrame(() => {
+    if (isCameraMoving && cameraTarget) {
+      camera.position.lerp(cameraTarget, 0.08);
+      camera.lookAt(0, 0, 0);
+      if (camera.position.distanceTo(cameraTarget) < 0.05) {
+        setIsCameraMoving(false);
       }
     }
-  }, [selectedLocation, locations, camera]);
+  });
 
-  // Create region-based visualization
   const createRegionSphere = (center: [number, number], radius: number, color: string, opacity: number) => {
     const position = latLngToVector3(center[0], center[1], 5.02);
     return (
-      <Sphere key={`${center[0]}-${center[1]}`} position={position} args={[radius, 16, 16]}>
-        <meshBasicMaterial 
-          color={color} 
-          transparent 
+      <mesh key={`reg-${center[0]}-${center[1]}`} position={position}>
+        <sphereGeometry args={[radius, 16, 16]} />
+        <meshBasicMaterial
+          color={color}
+          transparent
           opacity={opacity}
           blending={THREE.AdditiveBlending}
         />
-      </Sphere>
+      </mesh>
     );
   };
 
   return (
     <group>
-      {/* Base Earth Globe */}
-      <Sphere ref={meshRef} args={[5, 64, 64]}>
-        <meshPhongMaterial 
-          map={earthTexture} 
+      {/* Base Earth Globe (a mesh with geometry + material instead of Drei's Sphere to avoid ref forwarding issues) */}
+      <mesh ref={meshRef}>
+        <sphereGeometry args={[5, 64, 64]} />
+        <meshPhongMaterial
+          map={earthTexture}
           shininess={30}
           specular={new THREE.Color(0x111111)}
         />
-      </Sphere>
+      </mesh>
 
-      {/* Regional AQI Overlays */}
-      {/* North America */}
+      {/* Regional AQI Overlays (kept static as in your original code) */}
       {createRegionSphere([40, -100], 0.8, '#F59E0B', 0.3)}
       {createRegionSphere([45, -75], 0.6, '#F59E0B', 0.25)}
       {createRegionSphere([35, -118], 0.5, '#F97316', 0.35)}
-      
-      {/* Europe */}
+
       {createRegionSphere([50, 10], 0.7, '#F59E0B', 0.3)}
       {createRegionSphere([52, 0], 0.4, '#10B981', 0.25)}
       {createRegionSphere([48, 2], 0.3, '#F59E0B', 0.3)}
-      
-      {/* Asia */}
+
       {createRegionSphere([35, 105], 1.2, '#EF4444', 0.4)}
       {createRegionSphere([28, 77], 0.8, '#8B5CF6', 0.45)}
       {createRegionSphere([39, 116], 0.6, '#EF4444', 0.5)}
       {createRegionSphere([35, 139], 0.5, '#F97316', 0.35)}
-      
-      {/* Africa */}
+
       {createRegionSphere([0, 20], 0.9, '#F97316', 0.35)}
       {createRegionSphere([6, 3], 0.4, '#7F1D1D', 0.5)}
       {createRegionSphere([-25, 28], 0.5, '#F59E0B', 0.3)}
-      
-      {/* South America */}
+
       {createRegionSphere([-15, -60], 0.8, '#F59E0B', 0.3)}
       {createRegionSphere([-23, -46], 0.5, '#F97316', 0.35)}
-      
-      {/* Australia */}
+
       {createRegionSphere([-25, 135], 0.6, '#10B981', 0.25)}
       {createRegionSphere([-33, 151], 0.3, '#10B981', 0.3)}
 
       {/* Interactive City Points */}
-      {locations.map((location) => {
+      {(locations as LocationItem[]).map((location) => {
         const position = latLngToVector3(location.lat, location.lng, 5.05);
-        
+        const isHovered = hoveredLocation?.id === location.id;
+
         return (
-          <group key={location.id} position={position}>
-            <Sphere 
-              args={[0.04, 12, 12]}
-              onPointerEnter={() => onLocationHover(location)}
-              onPointerLeave={() => onLocationHover(null)}
+          <group key={`loc-${location.id}`} position={position}>
+            <mesh
+              onPointerEnter={(e) => {
+                e.stopPropagation();
+                onLocationHover(location);
+              }}
+              onPointerLeave={(e) => {
+                e.stopPropagation();
+                onLocationHover(null);
+              }}
             >
-              <meshBasicMaterial 
-                color={getAQIColor(location.aqi)} 
-                transparent 
-                opacity={hoveredLocation?.id === location.id ? 1 : 0.8}
+              <sphereGeometry args={[0.04, 12, 12]} />
+              <meshBasicMaterial
+                color={typeof getAQIColor === 'function' ? getAQIColor(location.aqi) : getAQIColorHex(location.aqi)}
+                transparent
+                opacity={isHovered ? 1 : 0.8}
               />
-            </Sphere>
-            
-            {/* Pulse effect on hover */}
-            {hoveredLocation?.id === location.id && (
-              <Sphere args={[0.08, 12, 12]}>
-                <meshBasicMaterial 
-                  color={getAQIColor(location.aqi)} 
-                  transparent 
+            </mesh>
+
+            {/* Simple pulse (static translucent sphere) when hovered */}
+            {isHovered && (
+              <mesh>
+                <sphereGeometry args={[0.08, 12, 12]} />
+                <meshBasicMaterial
+                  color={typeof getAQIColor === 'function' ? getAQIColor(location.aqi) : getAQIColorHex(location.aqi)}
+                  transparent
                   opacity={0.3}
                 />
-              </Sphere>
+              </mesh>
             )}
           </group>
         );
@@ -183,9 +236,10 @@ const Globe3D: React.FC = () => {
   const [autoRotate, setAutoRotate] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
-  const [hoveredLocation, setHoveredLocation] = useState<any>(null);
+  const [hoveredLocation, setHoveredLocation] = useState<LocationItem | null>(null);
   const controlsRef = useRef<any>(null);
-  const { locations, isLoading } = useAQIData();
+
+  const { locations = [], isLoading } = (useAQIData() as any) || {};
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
@@ -193,26 +247,26 @@ const Globe3D: React.FC = () => {
     }
   };
 
-  const filteredLocations = locations.filter(location =>
+  const filteredLocations = (locations || []).filter((location: LocationItem) =>
     location.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleZoomIn = () => {
-    if (controlsRef.current) {
-      const camera = controlsRef.current.object;
-      const distance = camera.position.distanceTo(controlsRef.current.target);
-      const newDistance = Math.max(distance * 0.8, 8);
-      camera.position.setLength(newDistance);
-    }
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const camera = controls.object as THREE.Camera;
+    const distance = camera.position.distanceTo(controls.target);
+    const newDistance = Math.max(distance * 0.8, 8);
+    camera.position.setLength(newDistance);
   };
 
   const handleZoomOut = () => {
-    if (controlsRef.current) {
-      const camera = controlsRef.current.object;
-      const distance = camera.position.distanceTo(controlsRef.current.target);
-      const newDistance = Math.min(distance * 1.2, 50);
-      camera.position.setLength(newDistance);
-    }
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const camera = controls.object as THREE.Camera;
+    const distance = camera.position.distanceTo(controls.target);
+    const newDistance = Math.min(distance * 1.2, 50);
+    camera.position.setLength(newDistance);
   };
 
   if (isLoading) {
@@ -236,8 +290,8 @@ const Globe3D: React.FC = () => {
             type="text"
             placeholder="Search city..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
+            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && handleSearch()}
             className="w-48 bg-background/95 backdrop-blur-sm border-border/50"
           />
           <Button 
@@ -249,31 +303,31 @@ const Globe3D: React.FC = () => {
           </Button>
         </div>
         
-        {/* Search Results Dropdown */}
-        {searchQuery && filteredLocations.length > 0 && (
-          <Card className="absolute top-12 left-0 w-48 max-h-48 overflow-y-auto bg-background/95 backdrop-blur-sm border-border/50">
-            {filteredLocations.map((location) => (
-              <button
-                key={location.id}
-                onClick={() => {
-                  setSelectedLocation(location.name);
-                  setSearchQuery(location.name);
-                }}
-                className="w-full text-left p-2 hover:bg-muted/50 text-sm border-b border-border/20 last:border-b-0"
-              >
-                <div className="flex items-center justify-between">
-                  <span>{location.name}</span>
-                  <Badge 
-                    variant="secondary"
-                    style={{ backgroundColor: location.aqi <= 50 ? '#10B981' : location.aqi <= 100 ? '#F59E0B' : location.aqi <= 150 ? '#F97316' : location.aqi <= 200 ? '#EF4444' : location.aqi <= 300 ? '#8B5CF6' : '#7F1D1D', color: 'white' }}
-                  >
-                    {location.aqi}
-                  </Badge>
-                </div>
-              </button>
-            ))}
-          </Card>
-        )}
+          {/* Search Results Dropdown */}
+          {searchQuery && filteredLocations.length > 0 && (
+            <Card className="absolute top-12 left-0 w-48 max-h-48 overflow-y-auto bg-background/95 backdrop-blur-sm border-border/50">
+              {filteredLocations.map((location: LocationItem) => (
+                <button
+                  key={location.id}
+                  onClick={() => {
+                    setSelectedLocation(location.name);
+                    setSearchQuery(location.name);
+                  }}
+                  className="w-full text-left p-2 hover:bg-muted/50 text-sm border-b border-border/20 last:border-b-0"
+                >
+                  <div className="flex items-center justify-between">
+                    <span>{location.name}</span>
+                    <Badge
+                      variant="secondary"
+                      style={{ backgroundColor: getAQIColorHex(location.aqi), color: 'white' }}
+                    >
+                      {location.aqi}
+                    </Badge>
+                  </div>
+                </button>
+              ))}
+            </Card>
+          )}
       </div>
 
       {/* Globe Controls */}
@@ -284,8 +338,7 @@ const Globe3D: React.FC = () => {
           variant={autoRotate ? "default" : "outline"}
           className="bg-background/95 backdrop-blur-sm border-border/50"
         >
-          {autoRotate ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          {autoRotate ? 'Stop Rotation' : 'Auto Rotate'}
+          {autoRotate ? <><EyeOff className="h-4 w-4" /> Stop Rotation</> : <><Eye className="h-4 w-4" /> Auto Rotate</>}
         </Button>
         
         <Button
@@ -297,8 +350,7 @@ const Globe3D: React.FC = () => {
           variant="outline"
           className="bg-background/95 backdrop-blur-sm border-border/50"
         >
-          <RotateCcw className="h-4 w-4" />
-          Reset View
+          <RotateCcw className="h-4 w-4" /> Reset View
         </Button>
       </div>
 
@@ -344,10 +396,10 @@ const Globe3D: React.FC = () => {
           {/* Controls */}
           <OrbitControls
             ref={controlsRef}
-            enableZoom={false}      // Disable scroll wheel zoom
+            enableZoom={false} // mouse wheel zoom disabled; manual zoom buttons still work
             enablePan={true}
             enableRotate={true}
-            zoomSpeed={0}           // Disable zoom speed
+            zoomSpeed={0}
             panSpeed={0.5}
             rotateSpeed={0.4}
             minDistance={8}
@@ -366,21 +418,21 @@ const Globe3D: React.FC = () => {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-sm">{hoveredLocation.name}</h3>
-              <Badge 
+              <Badge
                 variant="secondary"
-                style={{ backgroundColor: hoveredLocation.aqi <= 50 ? '#10B981' : hoveredLocation.aqi <= 100 ? '#F59E0B' : hoveredLocation.aqi <= 150 ? '#F97316' : hoveredLocation.aqi <= 200 ? '#EF4444' : hoveredLocation.aqi <= 300 ? '#8B5CF6' : '#7F1D1D', color: 'white' }}
+                style={{ backgroundColor: getAQIColorHex(hoveredLocation.aqi), color: 'white' }}
               >
                 {hoveredLocation.aqi}
               </Badge>
             </div>
             <div className="text-xs text-muted-foreground space-y-1">
-              <div>Status: <span className="capitalize">{hoveredLocation.status}</span></div>
-              <div>Main Pollutant: {hoveredLocation.mainPollutant}</div>
+              <div>Status: <span className="capitalize">{hoveredLocation.status || '—'}</span></div>
+              <div>Main Pollutant: {hoveredLocation.mainPollutant || '—'}</div>
               <div className="text-xs">
                 <strong>Health Advice:</strong><br />
-                {hoveredLocation.healthAdvice}
+                {hoveredLocation.healthAdvice || '—'}
               </div>
-              <div>Updated: {hoveredLocation.lastUpdated}</div>
+              <div>Updated: {hoveredLocation.lastUpdated || '—'}</div>
             </div>
           </div>
         </Card>
