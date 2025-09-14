@@ -19,7 +19,6 @@ interface GlobeProps {
 
 const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationHover, hoveredLocation }) => {
   const meshRef = useRef<THREE.Mesh>(null);
-  const overlayRef = useRef<THREE.Mesh>(null);
   const { locations, getAQIColor } = useAQIData();
   const { camera } = useThree();
   
@@ -31,9 +30,6 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationH
   useFrame((state, delta) => {
     if (meshRef.current && autoRotate) {
       meshRef.current.rotation.y += delta * 0.05;
-    }
-    if (overlayRef.current && autoRotate) {
-      overlayRef.current.rotation.y += delta * 0.05;
     }
   });
 
@@ -49,89 +45,6 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationH
     );
   };
 
-  // Create AQI overlay texture
-  useEffect(() => {
-    if (!overlayRef.current) return;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-    
-    if (!ctx) return;
-
-    // Clear canvas with transparent background
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
-    // Create gradient overlays for regions based on AQI data
-    locations.forEach((location) => {
-      const x = ((location.lng + 180) / 360) * canvas.width;
-      const y = ((90 - location.lat) / 180) * canvas.height;
-      
-      // Create radial gradient for each location
-      const gradient = ctx.createRadialGradient(x, y, 0, x, y, 80);
-      const color = getAQIColor(location.aqi);
-      
-      // Convert hex to rgba
-      const r = parseInt(color.slice(1, 3), 16);
-      const g = parseInt(color.slice(3, 5), 16);
-      const b = parseInt(color.slice(5, 7), 16);
-      
-      gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.8)`);
-      gradient.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.4)`);
-      gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-      
-      ctx.fillStyle = gradient;
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillRect(x - 80, y - 80, 160, 160);
-    });
-
-    // Apply additional regional color zones
-    const regions = [
-      // North America
-      { center: [40, -100], size: 200, color: getAQIColor(85) },
-      // Europe
-      { center: [50, 10], size: 150, color: getAQIColor(65) },
-      // Asia
-      { center: [35, 105], size: 250, color: getAQIColor(180) },
-      // Africa
-      { center: [0, 20], size: 200, color: getAQIColor(120) },
-      // South America
-      { center: [-15, -60], size: 180, color: getAQIColor(75) },
-      // Australia
-      { center: [-25, 135], size: 120, color: getAQIColor(45) },
-    ];
-
-    regions.forEach((region) => {
-      const x = ((region.center[1] + 180) / 360) * canvas.width;
-      const y = ((90 - region.center[0]) / 180) * canvas.height;
-      
-      const gradient = ctx.createRadialGradient(x, y, 0, x, y, region.size);
-      const color = region.color;
-      
-      const r = parseInt(color.slice(1, 3), 16);
-      const g = parseInt(color.slice(3, 5), 16);
-      const b = parseInt(color.slice(5, 7), 16);
-      
-      gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.3)`);
-      gradient.addColorStop(0.7, `rgba(${r}, ${g}, ${b}, 0.15)`);
-      gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-      
-      ctx.fillStyle = gradient;
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.fillRect(x - region.size, y - region.size, region.size * 2, region.size * 2);
-    });
-
-    // Create texture from canvas
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    
-    if (overlayRef.current.material instanceof THREE.Material) {
-      (overlayRef.current.material as any).map = texture;
-      (overlayRef.current.material as any).needsUpdate = true;
-    }
-  }, [locations, getAQIColor]);
-
   // Focus camera on selected location
   useEffect(() => {
     if (selectedLocation && camera) {
@@ -146,6 +59,21 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationH
     }
   }, [selectedLocation, locations, camera]);
 
+  // Create region-based visualization
+  const createRegionSphere = (center: [number, number], radius: number, color: string, opacity: number) => {
+    const position = latLngToVector3(center[0], center[1], 5.02);
+    return (
+      <Sphere key={`${center[0]}-${center[1]}`} position={position} args={[radius, 16, 16]}>
+        <meshBasicMaterial 
+          color={color} 
+          transparent 
+          opacity={opacity}
+          blending={THREE.AdditiveBlending}
+        />
+      </Sphere>
+    );
+  };
+
   return (
     <group>
       {/* Base Earth Globe */}
@@ -157,23 +85,44 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationH
         />
       </Sphere>
 
-      {/* AQI Color Overlay */}
-      <Sphere ref={overlayRef} args={[5.01, 64, 64]}>
-        <meshBasicMaterial 
-          transparent
-          opacity={0.7}
-          blending={THREE.MultiplyBlending}
-        />
-      </Sphere>
+      {/* Regional AQI Overlays */}
+      {/* North America */}
+      {createRegionSphere([40, -100], 0.8, '#F59E0B', 0.3)}
+      {createRegionSphere([45, -75], 0.6, '#F59E0B', 0.25)}
+      {createRegionSphere([35, -118], 0.5, '#F97316', 0.35)}
+      
+      {/* Europe */}
+      {createRegionSphere([50, 10], 0.7, '#F59E0B', 0.3)}
+      {createRegionSphere([52, 0], 0.4, '#10B981', 0.25)}
+      {createRegionSphere([48, 2], 0.3, '#F59E0B', 0.3)}
+      
+      {/* Asia */}
+      {createRegionSphere([35, 105], 1.2, '#EF4444', 0.4)}
+      {createRegionSphere([28, 77], 0.8, '#8B5CF6', 0.45)}
+      {createRegionSphere([39, 116], 0.6, '#EF4444', 0.5)}
+      {createRegionSphere([35, 139], 0.5, '#F97316', 0.35)}
+      
+      {/* Africa */}
+      {createRegionSphere([0, 20], 0.9, '#F97316', 0.35)}
+      {createRegionSphere([6, 3], 0.4, '#7F1D1D', 0.5)}
+      {createRegionSphere([-25, 28], 0.5, '#F59E0B', 0.3)}
+      
+      {/* South America */}
+      {createRegionSphere([-15, -60], 0.8, '#F59E0B', 0.3)}
+      {createRegionSphere([-23, -46], 0.5, '#F97316', 0.35)}
+      
+      {/* Australia */}
+      {createRegionSphere([-25, 135], 0.6, '#10B981', 0.25)}
+      {createRegionSphere([-33, 151], 0.3, '#10B981', 0.3)}
 
-      {/* Interactive AQI Points for hover */}
+      {/* Interactive City Points */}
       {locations.map((location) => {
         const position = latLngToVector3(location.lat, location.lng, 5.05);
         
         return (
           <group key={location.id} position={position}>
             <Sphere 
-              args={[0.05, 16, 16]}
+              args={[0.04, 12, 12]}
               onPointerEnter={() => onLocationHover(location)}
               onPointerLeave={() => onLocationHover(null)}
             >
@@ -186,7 +135,7 @@ const Globe: React.FC<GlobeProps> = ({ autoRotate, selectedLocation, onLocationH
             
             {/* Pulse effect on hover */}
             {hoveredLocation?.id === location.id && (
-              <Sphere args={[0.1, 16, 16]}>
+              <Sphere args={[0.08, 12, 12]}>
                 <meshBasicMaterial 
                   color={getAQIColor(location.aqi)} 
                   transparent 
