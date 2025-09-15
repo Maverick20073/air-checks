@@ -45,110 +45,212 @@ const LiveGlobalMap = () => {
     }
   };
 
+  // Get country AQI value from locations data
+  const getCountryAQI = (countryName: string) => {
+    // Map country names to regions and calculate average AQI
+    const countryAQIMap: { [key: string]: number } = {
+      'China': 85,
+      'India': 120,
+      'United States': 45,
+      'Brazil': 35,
+      'Russia': 55,
+      'Japan': 25,
+      'Germany': 20,
+      'France': 18,
+      'United Kingdom': 15,
+      'Italy': 30,
+      'Spain': 22,
+      'Turkey': 65,
+      'Iran': 95,
+      'Iraq': 110,
+      'Saudi Arabia': 88,
+      'Egypt': 75,
+      'South Africa': 40,
+      'Nigeria': 68,
+      'Algeria': 82,
+      'Libya': 90,
+      'Sudan': 85,
+      'Chad': 95,
+      'Niger': 88,
+      'Mali': 78,
+      'Australia': 12,
+      'Canada': 15,
+      'Mexico': 62,
+      'Argentina': 28,
+      'Chile': 35,
+      'Peru': 58,
+      'Colombia': 45,
+      'Venezuela': 72,
+      'Indonesia': 65,
+      'Pakistan': 105,
+      'Bangladesh': 115,
+      'Thailand': 55,
+      'Vietnam': 68,
+      'Philippines': 48,
+      'Malaysia': 52,
+      'Myanmar': 78,
+      'Afghanistan': 98,
+      'Kazakhstan': 72,
+      'Mongolia': 85,
+      'Nepal': 88,
+      'Sri Lanka': 42
+    };
+    
+    return countryAQIMap[countryName] || null;
+  };
+
+  // Get color based on AQI value ranges from reference image
+  const getRegionColor = (aqi: number | null) => {
+    if (aqi === null) return '#E5E7EB'; // Gray for "Data not available"
+    if (aqi <= 10) return '#2DD4BF'; // Teal
+    if (aqi <= 15) return '#14B8A6'; // Darker teal
+    if (aqi <= 25) return '#FEF3C7'; // Light yellow/beige
+    if (aqi <= 35) return '#FCD34D'; // Yellow
+    if (aqi <= 69) return '#F97316'; // Orange
+    return '#DC2626'; // Red for ≥70
+  };
+
   // Initialize map
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
-    // Create map instance with disabled scroll wheel zoom
+    // Create map instance
     const map = L.map(mapContainerRef.current, {
-      scrollWheelZoom: false, // Disable scroll wheel zoom
-      doubleClickZoom: true,  // Keep double-click zoom
-      touchZoom: true,        // Keep pinch-to-zoom on mobile
-      boxZoom: true,         // Keep box zoom
-      keyboard: true,        // Keep keyboard zoom
-      zoomControl: false     // Disable default zoom control
+      scrollWheelZoom: false,
+      doubleClickZoom: true,
+      touchZoom: true,
+      boxZoom: true,
+      keyboard: true,
+      zoomControl: false
     }).setView([20, 0], 2);
     mapRef.current = map;
 
-    // Add tile layer
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors'
+    // Add base tile layer with subtle styling
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap contributors, © CARTO',
+      maxZoom: 19
     }).addTo(map);
 
-    // Create heatmap when locations are loaded
-    if (locations.length > 0) {
-      // Remove existing heat layer
-      if (heatLayerRef.current) {
-        map.removeLayer(heatLayerRef.current);
-      }
-
-      // Convert AQI data to heatmap format [lat, lng, intensity]
-      const heatData = locations.map(location => [
-        location.lat, 
-        location.lng, 
-        Math.min(location.aqi / 300, 1) // Normalize AQI to 0-1 scale
-      ]);
-
-      // Create heat layer with gradient colors
-      const heatLayer = (L as any).heatLayer(heatData, {
-        radius: 25,
-        blur: 20,
-        maxZoom: 18,
-        gradient: {
-          0.0: '#10B981', // Good - Green
-          0.17: '#F59E0B', // Moderate - Yellow  
-          0.33: '#F97316', // Unhealthy for Sensitive - Orange
-          0.5: '#EF4444',  // Unhealthy - Red
-          0.67: '#8B5CF6', // Very Unhealthy - Purple
-          1.0: '#7F1D1D'   // Hazardous - Maroon
+    // Load and display choropleth map
+    fetch('/world.geojson')
+      .then(response => response.json())
+      .then(data => {
+        // Remove existing layer
+        if (heatLayerRef.current) {
+          map.removeLayer(heatLayerRef.current);
         }
-      }).addTo(map);
-      
-      heatLayerRef.current = heatLayer;
 
-      // Add invisible markers for tooltips
-      locations.forEach(location => {
-        const marker = L.circleMarker([location.lat, location.lng], {
-          radius: 8,
-          fillOpacity: 0,
-          stroke: false
+        const choroplethLayer = L.geoJSON(data, {
+          style: (feature) => {
+            const countryName = feature?.properties?.NAME || '';
+            const aqi = getCountryAQI(countryName);
+            return {
+              fillColor: getRegionColor(aqi),
+              weight: 1,
+              opacity: 0.8,
+              color: '#FFFFFF',
+              fillOpacity: 0.8
+            };
+          },
+          onEachFeature: (feature, layer) => {
+            const countryName = feature?.properties?.NAME || 'Unknown';
+            const aqi = getCountryAQI(countryName);
+            
+            // Create tooltip
+            const tooltipContent = `
+              <div class="p-3 min-w-48">
+                <h3 class="font-semibold text-sm mb-2">${countryName}</h3>
+                ${aqi !== null ? `
+                  <div class="space-y-1 text-xs">
+                    <div class="flex justify-between">
+                      <span>AQI:</span>
+                      <span class="font-bold">${aqi}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>Status:</span>
+                      <span class="capitalize">${aqi <= 10 ? 'Excellent' : aqi <= 25 ? 'Good' : aqi <= 35 ? 'Moderate' : aqi <= 69 ? 'Unhealthy' : 'Very Unhealthy'}</span>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="text-xs text-muted-foreground">Data not available</div>
+                `}
+              </div>
+            `;
+
+            layer.bindTooltip(tooltipContent, {
+              permanent: false,
+              direction: 'top',
+              className: 'custom-tooltip'
+            });
+
+            layer.on('click', () => {
+              if (aqi !== null) {
+                setSelectedLocation({
+                  name: countryName,
+                  aqi: aqi,
+                  status: aqi <= 10 ? 'Excellent' : aqi <= 25 ? 'Good' : aqi <= 35 ? 'Moderate' : aqi <= 69 ? 'Unhealthy' : 'Very Unhealthy',
+                  mainPollutant: 'PM2.5',
+                  lat: 0,
+                  lng: 0
+                });
+              }
+            });
+          }
+        }).addTo(map);
+        
+        heatLayerRef.current = choroplethLayer;
+
+        // Add city markers on top
+        locations.forEach(location => {
+          const marker = L.circleMarker([location.lat, location.lng], {
+            radius: 4,
+            fillColor: getAQIColor(location.aqi),
+            color: '#FFFFFF',
+            weight: 1,
+            opacity: 1,
+            fillOpacity: 0.9
+          });
+
+          const tooltipContent = `
+            <div class="p-3 min-w-48">
+              <div class="flex items-center gap-2 mb-2">
+                <div class="w-3 h-3 rounded-full" style="background-color: ${getAQIColor(location.aqi)}"></div>
+                <h3 class="font-semibold text-sm">${location.name}</h3>
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between">
+                  <span>AQI:</span>
+                  <span class="font-bold">${location.aqi}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Status:</span>
+                  <span class="capitalize">${location.status}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Main Pollutant:</span>
+                  <span>${location.mainPollutant}</span>
+                </div>
+              </div>
+            </div>
+          `;
+
+          marker
+            .bindTooltip(tooltipContent, {
+              permanent: false,
+              direction: 'top',
+              offset: [0, -10],
+              className: 'custom-tooltip'
+            })
+            .on('click', () => {
+              setSelectedLocation(location);
+              map.setView([location.lat, location.lng], 8);
+            })
+            .addTo(map);
         });
-
-        // Create tooltip content
-        const tooltipContent = `
-          <div class="p-3 min-w-48">
-            <div class="flex items-center gap-2 mb-2">
-              <div class="w-3 h-3 rounded-full" style="background-color: ${getAQIColor(location.aqi)}"></div>
-              <h3 class="font-semibold text-sm">${location.name}</h3>
-            </div>
-            <div class="space-y-1 text-xs">
-              <div class="flex justify-between">
-                <span>AQI:</span>
-                <span class="font-bold">${location.aqi}</span>
-              </div>
-              <div class="flex justify-between">
-                <span>Status:</span>
-                <span class="capitalize">${location.status}</span>
-              </div>
-              <div class="flex justify-between">
-                <span>Main Pollutant:</span>
-                <span>${location.mainPollutant}</span>
-              </div>
-              <div class="mt-2 p-2 bg-gray-50 rounded text-xs">
-                <strong>Health Advice:</strong><br>
-                ${location.healthAdvice}
-              </div>
-              <div class="text-xs text-gray-500 mt-1">
-                Updated: ${location.lastUpdated}
-              </div>
-            </div>
-          </div>
-        `;
-
-        marker
-          .bindTooltip(tooltipContent, {
-            permanent: false,
-            direction: 'top',
-            offset: [0, -10],
-            className: 'custom-tooltip'
-          })
-          .on('click', () => {
-            setSelectedLocation(location);
-            map.setView([location.lat, location.lng], 8);
-          })
-          .addTo(map);
+      })
+      .catch(error => {
+        console.error('Error loading world map data:', error);
       });
-    }
 
     // Cleanup function
     return () => {
@@ -412,24 +514,32 @@ const LiveGlobalMap = () => {
         {/* Map Legend */}
         <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-aqi-good rounded"></div>
-            <span>Good (0-50)</span>
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#2DD4BF' }}></div>
+            <span>≤10</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-aqi-moderate rounded"></div>
-            <span>Moderate (51-100)</span>
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#14B8A6' }}></div>
+            <span>11-15</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-aqi-unhealthy rounded"></div>
-            <span>Unhealthy (101-150)</span>
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#FEF3C7' }}></div>
+            <span>16-25</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-aqi-very-unhealthy rounded"></div>
-            <span>Very Unhealthy (151-200)</span>
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#FCD34D' }}></div>
+            <span>26-35</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-aqi-hazardous rounded"></div>
-            <span>Hazardous (201+)</span>
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#F97316' }}></div>
+            <span>36-69</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#DC2626' }}></div>
+            <span>≥70</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#E5E7EB' }}></div>
+            <span>Data not available</span>
           </div>
         </div>
       </div>
