@@ -32,70 +32,92 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
         </Link>
 
         {/* Navigation */}
-        <nav className="hidden lg:flex items-center gap-4">
-          <button 
-            onClick={() => handleTabClick('overview')}
-            className={`text-sm font-medium transition-colors px-3 py-2 rounded-md ${
-              activeTab === 'overview' 
-                ? 'bg-primary text-primary-foreground' 
-                : 'hover:text-primary hover:bg-accent'
-            }`}
-          >
-            Overview
-          </button>
-          <button 
-            onClick={() => handleTabClick('globe3d')}
-            className={`text-sm font-medium transition-colors px-3 py-2 rounded-md ${
-              activeTab === 'globe3d' 
-                ? 'bg-primary text-primary-foreground' 
-                : 'hover:text-primary hover:bg-accent'
-            }`}
-          >
-            3D Globe
-          </button>
-          <button 
-            onClick={() => handleTabClick('historical')}
-            className={`text-sm font-medium transition-colors px-3 py-2 rounded-md ${
-              activeTab === 'historical' 
-                ? 'bg-primary text-primary-foreground' 
-                : 'hover:text-primary hover:bg-accent'
-            }`}
-          >
-            Historical Data
-          </button>
-          <button 
-            onClick={() => handleTabClick('alerts')}
-            className={`text-sm font-medium transition-colors px-3 py-2 rounded-md ${
-              activeTab === 'alerts' 
-                ? 'bg-primary text-primary-foreground' 
-                : 'hover:text-primary hover:bg-accent'
-            }`}
-          >
-            Alerts
-          </button>
-          <button 
-            onClick={() => handleTabClick('health')}
-            className={`text-sm font-medium transition-colors px-3 py-2 rounded-md ${
-              activeTab === 'health' 
-                ? 'bg-primary text-primary-foreground' 
-                : 'hover:text-primary hover:bg-accent'
-            }`}
-          >
-            Health Guide
-          </button>
-          <button 
-            onClick={() => handleTabClick('chatbot')}
-            className={`text-sm font-medium transition-colors px-3 py-2 rounded-md ${
-              activeTab === 'chatbot' 
-                ? 'bg-primary text-primary-foreground' 
-                : 'hover:text-primary hover:bg-accent'
-            }`}
-          >
-            AI Assistant
-          </button>
+        <nav className="hidden lg:flex items-center gap-2">
+          {/* Page Navigation */}
+          <div className="flex items-center gap-1 mr-4 border-r border-border pr-4">
+            <Button variant={location.pathname === "/" ? "default" : "ghost"} size="sm" asChild>
+              <Link to="/">Home</Link>
+            </Button>
+            <Button variant={location.pathname === "/about" ? "default" : "ghost"} size="sm" asChild>
+              <Link to="/about">About</Link>
+            </Button>
+            <Button variant={location.pathname === "/alerts" ? "default" : "outline"} size="sm" asChild>
+              <Link to="/alerts">
+                <Bell className="w-4 h-4 mr-1" />
+                Alerts
+                <Badge variant="secondary" className="ml-2 bg-live text-background text-xs">3</Badge>
+              </Link>
+            </Button>
+          </div>
+
+          {/* Tab Navigation (only show on home page) */}
+          {location.pathname === "/" && (
+            <div className="flex items-center gap-1">
+              <button 
+                onClick={() => handleTabClick('overview')}
+                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                  activeTab === 'overview' 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'hover:text-primary hover:bg-accent'
+                }`}
+              >
+                Overview
+              </button>
+              <button 
+                onClick={() => handleTabClick('globe3d')}
+                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                  activeTab === 'globe3d' 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'hover:text-primary hover:bg-accent'
+                }`}
+              >
+                3D Globe
+              </button>
+              <button 
+                onClick={() => handleTabClick('historical')}
+                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                  activeTab === 'historical' 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'hover:text-primary hover:bg-accent'
+                }`}
+              >
+                Historical
+              </button>
+              <button 
+                onClick={() => handleTabClick('alerts')}
+                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                  activeTab === 'alerts' 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'hover:text-primary hover:bg-accent'
+                }`}
+              >
+                Alerts
+              </button>
+              <button 
+                onClick={() => handleTabClick('health')}
+                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                  activeTab === 'health' 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'hover:text-primary hover:bg-accent'
+                }`}
+              >
+                Health
+              </button>
+              <button 
+                onClick={() => handleTabClick('chatbot')}
+                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                  activeTab === 'chatbot' 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'hover:text-primary hover:bg-accent'
+                }`}
+              >
+                AI Chat
+              </button>
+            </div>
+          )}
         </nav>
 
-        {/* Mobile Menu Button & Settings */}
+        {/* Settings */}
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" asChild>
             <Link to="/settings">

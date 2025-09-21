@@ -145,7 +145,13 @@ const LocationSearch = ({ onLocationSelect }: { onLocationSelect?: (locationData
           
           {/* Advanced Search Dropdown */}
           {showDropdown && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border/50 rounded-lg shadow-air-card z-50 max-h-80 overflow-y-auto">
+            <>
+              {/* Backdrop */}
+              <div 
+                className="fixed inset-0 bg-black/20 z-40"
+                onClick={() => setShowDropdown(false)}
+              />
+              <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border/50 rounded-lg shadow-lg z-50 max-h-80 overflow-y-auto backdrop-blur-sm">
               {isLoading ? (
                 <div className="p-4 text-center text-muted-foreground">
                   <div className="animate-spin w-4 h-4 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
@@ -204,7 +210,8 @@ const LocationSearch = ({ onLocationSelect }: { onLocationSelect?: (locationData
                   <p className="text-xs mt-1">Try searching for cities or countries</p>
                 </div>
               ) : null}
-            </div>
+              </div>
+            </>
           )}
         </div>
 
