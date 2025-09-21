@@ -3,7 +3,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Header from "@/components/Header";
 import LocationSearch from "@/components/LocationSearch";
 import AirQualityMetrics from "@/components/AirQualityMetrics";
-import LiveGlobalMap from "@/components/LiveGlobalMap";
 import Globe3D from "@/components/Globe3D";
 import HistoricalChart from "@/components/HistoricalChart";
 import AdvancedAlerts from "@/components/AdvancedAlerts";
@@ -32,7 +31,7 @@ const Index = () => {
 
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-6 bg-card/50 border border-border/30">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 bg-card/50 border border-border/30">
             <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Overview
             </TabsTrigger>
@@ -47,9 +46,6 @@ const Index = () => {
             </TabsTrigger>
             <TabsTrigger value="health" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Health Guide
-            </TabsTrigger>
-            <TabsTrigger value="global" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              2D Map
             </TabsTrigger>
           </TabsList>
 
@@ -73,9 +69,6 @@ const Index = () => {
             <HealthRecommendations locationData={selectedLocationData} />
           </TabsContent>
 
-          <TabsContent value="global" className="space-y-8">
-            <LiveGlobalMap />
-          </TabsContent>
         </Tabs>
       </main>
 
