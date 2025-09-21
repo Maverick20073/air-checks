@@ -8,7 +8,7 @@ interface HeaderProps {
   onTabChange?: (tab: string) => void;
 }
 
-const Header = ({ activeTab, onTabChange }: HeaderProps) => {
+const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
   const location = useLocation();
 
   const handleTabClick = (tab: string) => {
