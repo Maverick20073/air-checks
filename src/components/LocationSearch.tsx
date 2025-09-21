@@ -22,7 +22,7 @@ const LocationSearch = ({ onLocationSelect }: { onLocationSelect?: (locationData
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const filters = ["All", "Indian Cities", "States", "Districts", "Villages", "World Cities"];
+  const filters = ["All", "Indian Cities", "World Cities"];
   
   const popularLocations: PopularLocation[] = [
     { name: "Mumbai", country: "India", aqi: 120, status: "unhealthy" },
@@ -136,7 +136,7 @@ const LocationSearch = ({ onLocationSelect }: { onLocationSelect?: (locationData
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4 z-10" />
           <Input
             ref={inputRef}
-            placeholder="Search cities, states, districts, villages worldwide..."
+            placeholder="Search cities worldwide..."
             value={searchQuery}
             onChange={handleInputChange}
             onFocus={() => searchQuery.length >= 2 && setShowDropdown(true)}
@@ -201,7 +201,7 @@ const LocationSearch = ({ onLocationSelect }: { onLocationSelect?: (locationData
                 <div className="p-4 text-center text-muted-foreground">
                   <MapPin className="w-8 h-8 mx-auto mb-2 opacity-50" />
                   <p className="text-sm">No locations found for "{searchQuery}"</p>
-                  <p className="text-xs mt-1">Try searching for cities, states, or countries</p>
+                  <p className="text-xs mt-1">Try searching for cities or countries</p>
                 </div>
               ) : null}
             </div>

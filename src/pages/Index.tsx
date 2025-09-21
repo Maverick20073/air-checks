@@ -22,7 +22,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-gradient-air-quality">
-      <Header />
+      <Header activeTab={activeTab} onTabChange={setActiveTab} />
       
       <main className="container py-8">
         {/* Location Search Section */}
