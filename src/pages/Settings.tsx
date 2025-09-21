@@ -7,15 +7,17 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Bell, Globe, Palette, Shield, User, Zap, Moon, Sun, Download, Trash2, MapPin, Settings as SettingsIcon } from "lucide-react";
+import { Bell, Globe, Palette, Shield, User, Zap, Moon, Sun, Download, Trash2, MapPin, Settings as SettingsIcon, ArrowLeft, Home } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 
 const Settings = () => {
   const { toast } = useToast();
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const {
     darkMode,
     setDarkMode,
@@ -89,14 +91,36 @@ const Settings = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <div className="container mx-auto py-8 space-y-8">
-      <div className="text-center space-y-4">
-        <h1 className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          {t('settingsTitle')}
-        </h1>
-        <p className="text-muted-foreground">
-          {t('settingsDescription')}
-        </p>
-      </div>
+        {/* Back Navigation */}
+        <div className="flex items-center gap-4 mb-6">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2"
+          >
+            <Home className="w-4 h-4" />
+            Home
+          </Button>
+        </div>
+
+        <div className="text-center space-y-4">
+          <h1 className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+            {t('settingsTitle')}
+          </h1>
+          <p className="text-muted-foreground">
+            {t('settingsDescription')}
+          </p>
+        </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Notifications */}
