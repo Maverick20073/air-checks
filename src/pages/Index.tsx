@@ -10,10 +10,12 @@ import AQIChatbot from "@/components/AQIChatbot";
 import { LocationData, getLocationById } from "@/data/locations";
 
 const Index = () => {
+  console.log("Index component rendering...");
   const [selectedLocationData, setSelectedLocationData] = useState<LocationData | null>(
     getLocationById('mumbai') // Default to Mumbai
   );
   const [activeTab, setActiveTab] = useState("overview");
+  console.log("Index state initialized", { selectedLocationData, activeTab });
 
   const handleLocationSelect = (locationData: LocationData) => {
     setSelectedLocationData(locationData);
