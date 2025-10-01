@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle, Send } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface Message {
   id: number;
@@ -11,7 +13,14 @@ interface Message {
 }
 
 const AQIChatbot = () => {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const { toast } = useToast();
+  const [messages, setMessages] = useState<Message[]>([
+    { 
+      id: 1, 
+      text: "Hello! I'm your AI-powered AQI Assistant. Ask me about air quality, health effects, or request real-time AQI data for any city!", 
+      sender: 'bot' 
+    }
+  ]);
   const [inputValue, setInputValue] = useState("");
   const [isThinking, setIsThinking] = useState(false);
 
@@ -32,28 +41,52 @@ const AQIChatbot = () => {
     setInputValue("");
     setIsThinking(true);
 
-    // Simulate AI response with AQI-related responses
-    setTimeout(() => {
-      const responses = [
-        "The Air Quality Index (AQI) is a scale from 0-500 that measures air pollution levels.",
-        "Good AQI (0-50) means air quality is satisfactory with little to no health risk.",
-        "Moderate AQI (51-100) may cause minor breathing discomfort for sensitive individuals.",
-        "Unhealthy for Sensitive Groups (101-150) may cause breathing problems for people with lung disease.",
-        "Stay indoors when AQI exceeds 200 and avoid outdoor activities.",
-        "PM2.5 particles are the most dangerous as they can penetrate deep into lungs.",
-        "Check your local AQI before planning outdoor activities, especially exercise.",
-        "N95 masks can help filter out harmful particles when AQI is high.",
-        "Air purifiers with HEPA filters are effective for indoor air quality improvement.",
-        "Children and elderly people are more sensitive to air pollution effects."
-      ];
-      const randomResponse = responses[Math.floor(Math.random() * responses.length)];
-      appendMessage(randomResponse, 'bot');
+    try {
+      const { data, error } = await supabase.functions.invoke('aqi-chat', {
+        body: { message: userText }
+      });
+
+      if (error) {
+        console.error('Function error:', error);
+        throw error;
+      }
+
+      if (data?.error) {
+        if (data.error.includes('Rate limit')) {
+          toast({
+            title: "Rate Limit Exceeded",
+            description: "Please wait a moment before sending another message.",
+            variant: "destructive",
+          });
+          appendMessage("I'm experiencing high traffic. Please wait a moment and try again.", 'bot');
+        } else if (data.error.includes('Payment required')) {
+          toast({
+            title: "Credits Required",
+            description: "AI credits are needed to continue.",
+            variant: "destructive",
+          });
+          appendMessage("AI features require credits. Please contact support.", 'bot');
+        } else {
+          appendMessage("I encountered an issue. Please try again.", 'bot');
+        }
+      } else {
+        appendMessage(data.reply || "I couldn't generate a response.", 'bot');
+      }
+    } catch (error) {
+      console.error('Chat error:', error);
+      appendMessage("Sorry, I encountered an error. Please try again.", 'bot');
+      toast({
+        title: "Connection Error",
+        description: "Failed to connect to AI assistant.",
+        variant: "destructive",
+      });
+    } finally {
       setIsThinking(false);
-    }, 1500);
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !isThinking) {
       sendMessage();
     }
   };
@@ -63,9 +96,9 @@ const AQIChatbot = () => {
       <CardHeader className="text-center">
         <CardTitle className="flex items-center justify-center gap-2">
           <MessageCircle className="h-6 w-6 text-primary" />
-          AQI Assistant Chatbot
+          AI AQI Assistant
         </CardTitle>
-        <p className="text-muted-foreground">Ask me anything about air quality and health recommendations</p>
+        <p className="text-muted-foreground">Powered by real AI with live air quality data</p>
       </CardHeader>
       <CardContent className="p-0">
         {/* Chat Box */}
@@ -78,7 +111,7 @@ const AQIChatbot = () => {
           ) : (
             messages.map((message) => (
               <div key={message.id} className={`mb-4 flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[75%] px-4 py-2 rounded-lg ${
+                <div className={`max-w-[75%] px-4 py-2 rounded-lg whitespace-pre-line ${
                   message.sender === 'user' 
                     ? 'bg-primary text-primary-foreground' 
                     : 'bg-muted text-muted-foreground'
@@ -92,7 +125,7 @@ const AQIChatbot = () => {
             <div className="mb-4 flex justify-start">
               <div className="bg-muted text-muted-foreground px-4 py-2 rounded-lg">
                 <div className="flex items-center gap-2">
-                  <div className="animate-pulse">Thinking...</div>
+                  <div className="animate-pulse">AI is thinking...</div>
                   <div className="flex space-x-1">
                     <div className="w-2 h-2 bg-primary rounded-full animate-bounce"></div>
                     <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
@@ -111,7 +144,7 @@ const AQIChatbot = () => {
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyPress={handleKeyPress}
-            placeholder="Ask about AQI, pollution, health effects..."
+            placeholder="Try 'What's the AQI in London?' or 'How to protect from pollution?'"
             className="flex-1"
             disabled={isThinking}
           />

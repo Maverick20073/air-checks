@@ -1,0 +1,4 @@
+project_id = "glyvgvscwywwvmvlhcqy"
+
+[functions.aqi-chat]
+verify_jwt = false
