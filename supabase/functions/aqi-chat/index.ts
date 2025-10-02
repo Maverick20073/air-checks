@@ -1,18 +1,27 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.58.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const AQI_KNOWLEDGE = `You are an AQI (Air Quality Index) expert assistant. You help users understand air quality and its health impacts.
+const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-Key Information:
+const AQI_KNOWLEDGE = `You are an advanced AQI (Air Quality Index) expert assistant with access to FAQs, documents, and personalization data.
+
+Core Knowledge:
 - AQI Scale: 0-50 (Good), 51-100 (Moderate), 101-150 (Unhealthy for Sensitive Groups), 151-200 (Unhealthy), 201-300 (Very Unhealthy), 301-500 (Hazardous)
 - Main Pollutants: PM2.5, PM10, O3 (Ozone), NO2 (Nitrogen Dioxide), SO2 (Sulfur Dioxide), CO (Carbon Monoxide)
 - Health Effects: Respiratory issues, cardiovascular problems, allergies, asthma worsening
 - Protection Tips: Stay indoors when AQI > 150, use N95 masks, air purifiers, avoid outdoor exercise
-- Data Sources: Government sensors, environmental agencies, OpenAQ platform
+
+Capabilities:
+- Answer questions using FAQs and document knowledge base
+- Provide personalized recommendations based on user's chat history
+- Support multilingual responses (English/Hindi)
+- Always cite sources when using FAQs or documents
 
 Be helpful, concise, and provide actionable advice based on AQI levels.`;
 
@@ -22,16 +31,60 @@ serve(async (req) => {
   }
 
   try {
-    const { message, city } = await req.json();
+    const { message, city, userId, language = 'en' } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    let contextMessage = message;
+    const supabase = createClient(supabaseUrl, supabaseKey);
     
-    // If user asks about a specific city's AQI, fetch real data
+    let contextMessage = message;
+    let sources: string[] = [];
+    
+    // 1. Search FAQs for relevant information
+    const { data: faqs } = await supabase
+      .from('faqs')
+      .select('*')
+      .textSearch('question', message.split(' ').join(' | '))
+      .limit(3);
+    
+    if (faqs && faqs.length > 0) {
+      const faqContext = faqs.map(f => `Q: ${f.question}\nA: ${f.answer}`).join('\n\n');
+      contextMessage += `\n\nRelevant FAQs:\n${faqContext}`;
+      sources.push(...faqs.map(f => `FAQ: "${f.question}"`));
+    }
+
+    // 2. Search documents for relevant information
+    const { data: docs } = await supabase
+      .from('documents')
+      .select('*')
+      .textSearch('content', message.split(' ').join(' | '))
+      .limit(2);
+    
+    if (docs && docs.length > 0) {
+      const docContext = docs.map(d => `Document: ${d.title}\n${d.content.substring(0, 500)}...`).join('\n\n');
+      contextMessage += `\n\nRelevant Documents:\n${docContext}`;
+      sources.push(...docs.map(d => `Document: "${d.title}"`));
+    }
+
+    // 3. Get user's recent chat history for personalization
+    if (userId) {
+      const { data: history } = await supabase
+        .from('chat_history')
+        .select('message, response')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(3);
+      
+      if (history && history.length > 0) {
+        const historyContext = history.map(h => `User: ${h.message}\nBot: ${h.response}`).join('\n');
+        contextMessage += `\n\nRecent conversation context:\n${historyContext}`;
+      }
+    }
+    
+    // 4. If user asks about a specific city's AQI, fetch real data
     if (city || message.toLowerCase().includes('aqi') || message.toLowerCase().includes('air quality')) {
       const cityName = city || extractCityFromMessage(message);
       
@@ -39,13 +92,19 @@ serve(async (req) => {
         try {
           const aqiData = await fetchAQIData(cityName);
           if (aqiData) {
-            contextMessage = `${message}\n\nCurrent data for ${cityName}: ${aqiData}`;
+            contextMessage += `\n\nCurrent data for ${cityName}: ${aqiData}`;
+            sources.push(`Real-time AQI data for ${cityName}`);
           }
         } catch (error) {
           console.error('Error fetching AQI data:', error);
         }
       }
     }
+    
+    // Add language instruction
+    const languageInstruction = language === 'hi' 
+      ? '\n\nIMPORTANT: Respond in Hindi (हिंदी में जवाब दें).'
+      : '\n\nIMPORTANT: Respond in English.';
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -56,7 +115,7 @@ serve(async (req) => {
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
         messages: [
-          { role: "system", content: AQI_KNOWLEDGE },
+          { role: "system", content: AQI_KNOWLEDGE + languageInstruction },
           { role: "user", content: contextMessage }
         ],
       }),
@@ -81,9 +140,26 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content || "I apologize, I couldn't generate a response.";
+    let reply = data.choices?.[0]?.message?.content || "I apologize, I couldn't generate a response.";
 
-    return new Response(JSON.stringify({ reply }), {
+    // Add sources citation if any
+    if (sources.length > 0) {
+      reply += `\n\n📚 Sources: ${sources.join(', ')}`;
+    }
+
+    // Save to chat history if user is logged in
+    if (userId) {
+      await supabase
+        .from('chat_history')
+        .insert({
+          user_id: userId,
+          message,
+          response: reply,
+          context: { city, sources, language }
+        });
+    }
+
+    return new Response(JSON.stringify({ reply, sources }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
