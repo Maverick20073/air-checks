@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Bell, Settings, Activity, User, LogOut } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   DropdownMenu,
@@ -24,110 +24,127 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
   };
 
   return (
-    <header className="border-b border-border bg-card/50 backdrop-blur-md sticky top-0 z-50">
-      <div className="container flex items-center justify-between py-4">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-primary">
-            <Activity className="w-5 h-5 text-primary-foreground" />
+    <header className="w-full bg-card px-4 py-3 shadow-lg sticky top-0 z-50">
+      <nav className="container mx-auto flex justify-between items-center">
+        <div className="flex items-center gap-8">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-full bg-gradient-primary" />
+            <span className="text-lg font-bold text-foreground">AirCheckNow</span>
+          </Link>
+          
+          <div className="hidden md:flex gap-6">
+            <NavLink 
+              to="/" 
+              end
+              className={({ isActive }) => 
+                `font-semibold transition-smooth hover:text-primary ${
+                  isActive ? 'text-primary' : 'text-foreground'
+                }`
+              }
+            >
+              Home
+            </NavLink>
+            <NavLink 
+              to="/about" 
+              className={({ isActive }) => 
+                `font-semibold transition-smooth hover:text-primary ${
+                  isActive ? 'text-primary' : 'text-foreground'
+                }`
+              }
+            >
+              About
+            </NavLink>
+            <NavLink 
+              to="/alerts" 
+              className={({ isActive }) => 
+                `font-semibold transition-smooth hover:text-primary ${
+                  isActive ? 'text-primary' : 'text-foreground'
+                }`
+              }
+            >
+              AI Assistant
+            </NavLink>
+            <NavLink 
+              to="/contact" 
+              className={({ isActive }) => 
+                `font-semibold transition-smooth hover:text-primary ${
+                  isActive ? 'text-primary' : 'text-foreground'
+                }`
+              }
+            >
+              Contact
+            </NavLink>
           </div>
-          <div>
-            <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              AirCheckNow
-            </h1>
-            <p className="text-xs text-muted-foreground">Air Quality Monitoring</p>
+        </div>
+
+        {/* Tab Navigation (only show on home page) */}
+        {location.pathname === "/" && (
+          <div className="hidden lg:flex items-center gap-1">
+            <button 
+              onClick={() => handleTabClick('overview')}
+              className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                activeTab === 'overview' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'hover:text-primary hover:bg-accent'
+              }`}
+            >
+              Overview
+            </button>
+            <button 
+              onClick={() => handleTabClick('globe3d')}
+              className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                activeTab === 'globe3d' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'hover:text-primary hover:bg-accent'
+              }`}
+            >
+              3D Globe
+            </button>
+            <button 
+              onClick={() => handleTabClick('historical')}
+              className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                activeTab === 'historical' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'hover:text-primary hover:bg-accent'
+              }`}
+            >
+              Historical
+            </button>
+            <button 
+              onClick={() => handleTabClick('alerts')}
+              className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                activeTab === 'alerts' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'hover:text-primary hover:bg-accent'
+              }`}
+            >
+              Alerts
+            </button>
+            <button 
+              onClick={() => handleTabClick('health')}
+              className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                activeTab === 'health' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'hover:text-primary hover:bg-accent'
+              }`}
+            >
+              Health
+            </button>
+            <button 
+              onClick={() => handleTabClick('chatbot')}
+              className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
+                activeTab === 'chatbot' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'hover:text-primary hover:bg-accent'
+              }`}
+            >
+              AI Chat
+            </button>
           </div>
-        </Link>
+        )}
 
-        {/* Navigation */}
-        <nav className="hidden lg:flex items-center gap-2">
-          {/* Page Navigation */}
-          <div className="flex items-center gap-1 mr-4 border-r border-border pr-4">
-            <Button variant={location.pathname === "/" ? "default" : "ghost"} size="sm" asChild>
-              <Link to="/">Home</Link>
-            </Button>
-            <Button variant={location.pathname === "/about" ? "default" : "ghost"} size="sm" asChild>
-              <Link to="/about">About</Link>
-            </Button>
-            <Button variant={location.pathname === "/alerts" ? "default" : "outline"} size="sm" asChild>
-              <Link to="/alerts">
-                <Bell className="w-4 h-4 mr-1" />
-                Alerts
-                <Badge variant="secondary" className="ml-2 bg-live text-background text-xs">3</Badge>
-              </Link>
-            </Button>
-          </div>
-
-          {/* Tab Navigation (only show on home page) */}
-          {location.pathname === "/" && (
-            <div className="flex items-center gap-1">
-              <button 
-                onClick={() => handleTabClick('overview')}
-                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
-                  activeTab === 'overview' 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'hover:text-primary hover:bg-accent'
-                }`}
-              >
-                Overview
-              </button>
-              <button 
-                onClick={() => handleTabClick('globe3d')}
-                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
-                  activeTab === 'globe3d' 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'hover:text-primary hover:bg-accent'
-                }`}
-              >
-                3D Globe
-              </button>
-              <button 
-                onClick={() => handleTabClick('historical')}
-                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
-                  activeTab === 'historical' 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'hover:text-primary hover:bg-accent'
-                }`}
-              >
-                Historical
-              </button>
-              <button 
-                onClick={() => handleTabClick('alerts')}
-                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
-                  activeTab === 'alerts' 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'hover:text-primary hover:bg-accent'
-                }`}
-              >
-                Alerts
-              </button>
-              <button 
-                onClick={() => handleTabClick('health')}
-                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
-                  activeTab === 'health' 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'hover:text-primary hover:bg-accent'
-                }`}
-              >
-                Health
-              </button>
-              <button 
-                onClick={() => handleTabClick('chatbot')}
-                className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
-                  activeTab === 'chatbot' 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'hover:text-primary hover:bg-accent'
-                }`}
-              >
-                AI Chat
-              </button>
-            </div>
-          )}
-        </nav>
-
-        {/* Settings & Auth */}
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" className="hidden md:flex" asChild>
             <Link to="/settings">
               <Settings className="w-4 h-4" />
             </Link>
@@ -162,7 +179,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             </Button>
           )}
         </div>
-      </div>
+      </nav>
     </header>
   );
 };
