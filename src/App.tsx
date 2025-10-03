@@ -9,6 +9,7 @@ import "./i18n"; // Initialize i18n
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Alerts from "./pages/Alerts";
+import AIAssistant from "./pages/AIAssistant";
 import Settings from "./pages/Settings";
 import Auth from "./pages/Auth";
 import Contact from "./pages/Contact";
@@ -28,6 +29,7 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/about" element={<About />} />
               <Route path="/alerts" element={<Alerts />} />
+              <Route path="/ai" element={<AIAssistant />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/contact" element={<Contact />} />
