@@ -2,3 +2,6 @@ project_id = "glyvgvscwywwvmvlhcqy"
 
 [functions.aqi-chat]
 verify_jwt = false
+
+[functions.gpt-assistant]
+verify_jwt = false

@@ -47,11 +47,10 @@ const AIAssistant = () => {
     setIsThinking(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('aqi-chat', {
+      const { data, error } = await supabase.functions.invoke('gpt-assistant', {
         body: { 
           message: userText,
-          userId: user?.id,
-          language: language
+          browsing: true
         }
       });
 
