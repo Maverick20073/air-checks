@@ -13,6 +13,7 @@ import AIAssistant from "./pages/AIAssistant";
 import Settings from "./pages/Settings";
 import Auth from "./pages/Auth";
 import Contact from "./pages/Contact";
+import VoiceAssistant from "./pages/VoiceAssistant";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ const App = () => (
               <Route path="/about" element={<About />} />
               <Route path="/alerts" element={<Alerts />} />
               <Route path="/ai" element={<AIAssistant />} />
+              <Route path="/voice-assistant" element={<VoiceAssistant />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/contact" element={<Contact />} />
