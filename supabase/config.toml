@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.gpt-assistant]
 verify_jwt = false
+
+[functions.get-aqi]
+verify_jwt = false
+
+[functions.send-email]
+verify_jwt = false
