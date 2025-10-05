@@ -29,16 +29,38 @@ const handler = async (req: Request): Promise<Response> => {
     console.log(`Fetching environmental data for lat: ${lat}, lon: ${lon}`);
 
     // 1. Fetch Current Weather from OpenWeatherMap
-    const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${owmApiKey}`;
-    const weatherResponse = await fetch(weatherUrl);
-    const weatherData = await weatherResponse.json();
-    console.log('Weather data fetched:', weatherData);
+    let weatherData = null;
+    try {
+      const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${owmApiKey}`;
+      const weatherResponse = await fetch(weatherUrl);
+      const data = await weatherResponse.json();
+      
+      if (data.cod && data.cod !== 200) {
+        console.error('Weather API error:', data.message);
+      } else {
+        weatherData = data;
+        console.log('Weather data fetched successfully');
+      }
+    } catch (error) {
+      console.error('Failed to fetch weather data:', error);
+    }
 
     // 2. Fetch AQI from OpenWeatherMap
-    const aqiUrl = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${owmApiKey}`;
-    const aqiResponse = await fetch(aqiUrl);
-    const aqiData = await aqiResponse.json();
-    console.log('AQI data fetched:', aqiData);
+    let aqiData = null;
+    try {
+      const aqiUrl = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${owmApiKey}`;
+      const aqiResponse = await fetch(aqiUrl);
+      const data = await aqiResponse.json();
+      
+      if (data.cod && data.cod !== 200) {
+        console.error('AQI API error:', data.message);
+      } else {
+        aqiData = data;
+        console.log('AQI data fetched successfully');
+      }
+    } catch (error) {
+      console.error('Failed to fetch AQI data:', error);
+    }
 
     // 3. Fetch NASA POWER Climate Data
     const nasaPowerUrl = `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,PRECTOTCORR,RH2M&community=AG&longitude=${lon}&latitude=${lat}&start=${startDate}&end=${endDate}&format=JSON`;

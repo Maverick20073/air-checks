@@ -48,7 +48,14 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
     );
   }
 
-  if (!environmentalData) {
+  const aqi = environmentalData?.aqi?.list?.[0];
+  const weather = environmentalData?.weather;
+  const aqiLevel = aqi ? getAQILevel(aqi.main.aqi) : null;
+  
+  // Check if we have any data at all
+  const hasAnyData = weather || aqi || environmentalData?.nasa || environmentalData?.co2Url;
+  
+  if (!hasAnyData) {
     return (
       <Alert>
         <AlertCircle className="h-4 w-4" />
@@ -56,10 +63,6 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
       </Alert>
     );
   }
-
-  const aqi = environmentalData.aqi?.list?.[0];
-  const weather = environmentalData.weather;
-  const aqiLevel = aqi ? getAQILevel(aqi.main.aqi) : null;
 
   return (
     <div className="space-y-6">
@@ -74,74 +77,78 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* Current Weather */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ThermometerSun className="h-5 w-5" />
-              Temperature
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{weather?.main?.temp?.toFixed(1)}°C</p>
-            <p className="text-sm text-muted-foreground">
-              Feels like: {weather?.main?.feels_like?.toFixed(1)}°C
-            </p>
-          </CardContent>
-        </Card>
+        {weather && (
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ThermometerSun className="h-5 w-5" />
+                  Temperature
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">{weather?.main?.temp?.toFixed(1)}°C</p>
+                <p className="text-sm text-muted-foreground">
+                  Feels like: {weather?.main?.feels_like?.toFixed(1)}°C
+                </p>
+              </CardContent>
+            </Card>
 
-        {/* Humidity */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Droplets className="h-5 w-5" />
-              Humidity
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{weather?.main?.humidity}%</p>
-          </CardContent>
-        </Card>
+            {/* Humidity */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Droplets className="h-5 w-5" />
+                  Humidity
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">{weather?.main?.humidity}%</p>
+              </CardContent>
+            </Card>
 
-        {/* Wind Speed */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Wind className="h-5 w-5" />
-              Wind Speed
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{weather?.wind?.speed?.toFixed(1)} m/s</p>
-          </CardContent>
-        </Card>
+            {/* Wind Speed */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wind className="h-5 w-5" />
+                  Wind Speed
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">{weather?.wind?.speed?.toFixed(1)} m/s</p>
+              </CardContent>
+            </Card>
 
-        {/* Pressure */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Gauge className="h-5 w-5" />
-              Pressure
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{weather?.main?.pressure} hPa</p>
-          </CardContent>
-        </Card>
+            {/* Pressure */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Gauge className="h-5 w-5" />
+                  Pressure
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">{weather?.main?.pressure} hPa</p>
+              </CardContent>
+            </Card>
 
-        {/* Weather Condition */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Cloud className="h-5 w-5" />
-              Condition
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold capitalize">
-              {weather?.weather?.[0]?.description || "N/A"}
-            </p>
-          </CardContent>
-        </Card>
+            {/* Weather Condition */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Cloud className="h-5 w-5" />
+                  Condition
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-bold capitalize">
+                  {weather?.weather?.[0]?.description || "N/A"}
+                </p>
+              </CardContent>
+            </Card>
+          </>
+        )}
 
         {/* Air Quality Components */}
         {aqi && (
@@ -166,6 +173,20 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
                 <span>O₃:</span>
                 <span className="font-semibold">{aqi.components.o3?.toFixed(2)} μg/m³</span>
               </div>
+            </CardContent>
+          </Card>
+        )}
+        
+        {/* Show message if weather/AQI data unavailable */}
+        {!weather && !aqi && (
+          <Card className="md:col-span-2 lg:col-span-3">
+            <CardContent className="pt-6">
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  Weather and AQI data currently unavailable. Please check your OpenWeatherMap API key configuration. NASA climate data is still available below.
+                </AlertDescription>
+              </Alert>
             </CardContent>
           </Card>
         )}
