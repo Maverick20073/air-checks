@@ -55,27 +55,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
               About
             </NavLink>
             <NavLink 
-              to="/ai" 
-              className={({ isActive }) => 
-                `font-semibold transition-smooth hover:text-primary ${
-                  isActive ? 'text-primary' : 'text-foreground'
-                }`
-              }
-            >
-              AI Assistant
-            </NavLink>
-            <NavLink 
-              to="/voice-assistant" 
-              className={({ isActive }) => 
-                `font-semibold transition-smooth hover:text-primary ${
-                  isActive ? 'text-primary' : 'text-foreground'
-                }`
-              }
-            >
-              Voice Assistant
-            </NavLink>
-            <NavLink 
-              to="/contact" 
+              to="/contact"
               className={({ isActive }) => 
                 `font-semibold transition-smooth hover:text-primary ${
                   isActive ? 'text-primary' : 'text-foreground'

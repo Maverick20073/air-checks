@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Wind } from 'lucide-react';
 import { z } from 'zod';
 import { toast } from '@/hooks/use-toast';
+import BackButton from '@/components/BackButton';
+import { useNavigate } from 'react-router-dom';
 
 const emailSchema = z.string().trim().email({ message: "Invalid email address" }).max(255);
 const passwordSchema = z.string().min(6, { message: "Password must be at least 6 characters" }).max(100);
@@ -15,6 +17,7 @@ const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max
 
 export default function Auth() {
   const { signIn, signUp } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
   const [signInData, setSignInData] = useState({
@@ -99,6 +102,9 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-accent/20 p-4">
+      <div className="absolute top-4 left-4">
+        <BackButton onClick={() => navigate(-1)} />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <div className="flex items-center justify-center mb-4">
