@@ -71,41 +71,48 @@ export const CityAQISelector = () => {
             className="w-full"
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Get Live Data
+            Fetch Live Data
           </Button>
 
           {error && (
             <div className="text-destructive text-sm">
-              Failed to fetch data. Please try again.
+              Error fetching data: {error}
             </div>
           )}
 
           {coordinates && data && weather && (
             <div className="mt-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-semibold">{cityName}</h3>
-                {aqiLevel && (
+              <h3 className="text-xl font-semibold">
+                Live Air & Weather Data for {cityName}
+              </h3>
+              
+              {aqiLevel && (
+                <div className="flex items-center gap-2">
                   <Badge className={`${aqiLevel.color} text-white`}>
                     AQI: {aqi.main.aqi} ({aqiLevel.label})
                   </Badge>
-                )}
-              </div>
+                </div>
+              )}
 
-              <ul className="space-y-2">
-                <li className="flex justify-between py-2 border-b">
-                  <strong>Temperature:</strong>
+              <ul className="space-y-3 pl-5 list-none">
+                <li className="flex items-start">
+                  <strong className="min-w-[140px]">AQI:</strong>
+                  <span>{aqi.main.aqi} ({aqiLevel?.label || 'Unknown'})</span>
+                </li>
+                <li className="flex items-start">
+                  <strong className="min-w-[140px]">Temperature:</strong>
                   <span>{weather.main.temp.toFixed(1)} °C</span>
                 </li>
-                <li className="flex justify-between py-2 border-b">
-                  <strong>Humidity:</strong>
+                <li className="flex items-start">
+                  <strong className="min-w-[140px]">Humidity:</strong>
                   <span>{weather.main.humidity} %</span>
                 </li>
-                <li className="flex justify-between py-2 border-b">
-                  <strong>Wind Speed:</strong>
+                <li className="flex items-start">
+                  <strong className="min-w-[140px]">Wind Speed:</strong>
                   <span>{weather.wind.speed.toFixed(1)} m/s</span>
                 </li>
-                <li className="flex justify-between py-2 border-b">
-                  <strong>Pressure:</strong>
+                <li className="flex items-start">
+                  <strong className="min-w-[140px]">Pressure:</strong>
                   <span>{weather.main.pressure} hPa</span>
                 </li>
               </ul>
