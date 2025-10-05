@@ -8,6 +8,7 @@ import AdvancedAlerts from "@/components/AdvancedAlerts";
 import HealthRecommendations from "@/components/HealthRecommendations";
 import AQIChatbot from "@/components/AQIChatbot";
 import { CityAQISelector } from "@/components/CityAQISelector";
+import { CurrentLocationAQI } from "@/components/CurrentLocationAQI";
 import { LocationData, getLocationById } from "@/data/locations";
 import { useEnvironmentalData } from "@/hooks/useEnvironmentalData";
 
@@ -39,9 +40,12 @@ const Index = () => {
 
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1 bg-card/50 border border-border/30 h-auto p-1">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-7 gap-1 bg-card/50 border border-border/30 h-auto p-1">
             <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
               Overview
+            </TabsTrigger>
+            <TabsTrigger value="location" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+              My Location
             </TabsTrigger>
             <TabsTrigger value="cities" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
               World Cities
@@ -67,6 +71,10 @@ const Index = () => {
               isLoading={envLoading}
               error={envError}
             />
+          </TabsContent>
+
+          <TabsContent value="location" className="space-y-8">
+            <CurrentLocationAQI />
           </TabsContent>
 
           <TabsContent value="cities" className="space-y-8">
