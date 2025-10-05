@@ -1,3 +1,4 @@
+import React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +22,12 @@ const getAQILevel = (aqi: number) => {
   return { label: "Very Poor", color: "bg-purple-500" };
 };
 
-const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }: AirQualityMetricsProps) => {
+const AirQualityMetrics: React.FC<AirQualityMetricsProps> = ({
+  locationData,
+  environmentalData,
+  isLoading,
+  error,
+}) => {
   if (isLoading) {
     return (
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -57,20 +63,17 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
     );
   }
 
-  // Validate data - check if weather/aqi have valid structure (not error objects)
   const weather = environmentalData.weather?.main ? environmentalData.weather : null;
   const aqi = environmentalData.aqi?.list?.[0];
   const aqiLevel = aqi ? getAQILevel(aqi.main.aqi) : null;
-  
-  // Check if NASA data has actual parameters
   const hasNasaData = environmentalData.nasa && Object.keys(environmentalData.nasa).length > 0;
-  
-  console.log('Environmental Data:', {
+
+  console.log("Environmental Data:", {
     hasWeather: !!weather,
     hasAqi: !!aqi,
     hasNasaData,
     hasCo2Url: !!environmentalData.co2Url,
-    nasaKeys: environmentalData.nasa ? Object.keys(environmentalData.nasa) : []
+    nasaKeys: environmentalData.nasa ? Object.keys(environmentalData.nasa) : [],
   });
 
   return (
@@ -88,7 +91,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
         {/* Current Weather */}
         {weather && (
           <>
-            <Card>
+            <Card key="temperature">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ThermometerSun className="h-5 w-5" />
@@ -96,15 +99,14 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold">{weather?.main?.temp?.toFixed(1)}°C</p>
+                <p className="text-3xl font-bold">{weather.main.temp?.toFixed(1)}°C</p>
                 <p className="text-sm text-muted-foreground">
-                  Feels like: {weather?.main?.feels_like?.toFixed(1)}°C
+                  Feels like: {weather.main.feels_like?.toFixed(1)}°C
                 </p>
               </CardContent>
             </Card>
 
-            {/* Humidity */}
-            <Card>
+            <Card key="humidity">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Droplets className="h-5 w-5" />
@@ -112,12 +114,11 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold">{weather?.main?.humidity}%</p>
+                <p className="text-3xl font-bold">{weather.main.humidity}%</p>
               </CardContent>
             </Card>
 
-            {/* Wind Speed */}
-            <Card>
+            <Card key="wind-speed">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Wind className="h-5 w-5" />
@@ -125,12 +126,11 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold">{weather?.wind?.speed?.toFixed(1)} m/s</p>
+                <p className="text-3xl font-bold">{weather.wind?.speed?.toFixed(1)} m/s</p>
               </CardContent>
             </Card>
 
-            {/* Pressure */}
-            <Card>
+            <Card key="pressure">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Gauge className="h-5 w-5" />
@@ -138,12 +138,11 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold">{weather?.main?.pressure} hPa</p>
+                <p className="text-3xl font-bold">{weather.main.pressure} hPa</p>
               </CardContent>
             </Card>
 
-            {/* Weather Condition */}
-            <Card>
+            <Card key="condition">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Cloud className="h-5 w-5" />
@@ -151,9 +150,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold capitalize">
-                  {weather?.weather?.[0]?.description || "N/A"}
-                </p>
+                <p className="text-2xl font-bold capitalize">{weather.weather?.[0]?.description || "N/A"}</p>
               </CardContent>
             </Card>
           </>
@@ -161,7 +158,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
 
         {/* Air Quality Components */}
         {aqi && (
-          <Card>
+          <Card key="air-quality">
             <CardHeader>
               <CardTitle>Air Quality Components</CardTitle>
             </CardHeader>
@@ -185,10 +182,10 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
             </CardContent>
           </Card>
         )}
-        
-        {/* Show message if weather/AQI data unavailable */}
+
+        {/* No Data Alert if no weather and no aqi */}
         {!weather && !aqi && (
-          <Card className="md:col-span-2 lg:col-span-3">
+          <Card key="no-data" className="md:col-span-2 lg:col-span-3">
             <CardContent className="pt-6">
               <Alert>
                 <AlertCircle className="h-4 w-4" />
@@ -203,7 +200,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
 
       {/* NASA POWER Climate Data */}
       {hasNasaData && (
-        <Card>
+        <Card key="nasa-data">
           <CardHeader>
             <CardTitle>NASA POWER Climate Data</CardTitle>
             <CardDescription>Historical climate parameters</CardDescription>
@@ -241,7 +238,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
 
       {/* CO2 Data Link */}
       {environmentalData.co2Url && (
-        <Card>
+        <Card key="co2-url">
           <CardHeader>
             <CardTitle>CO₂ & GHG Data</CardTitle>
             <CardDescription>Global environmental statistics from OWID</CardDescription>
