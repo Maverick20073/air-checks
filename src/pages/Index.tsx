@@ -7,6 +7,7 @@ import HistoricalChart from "@/components/HistoricalChart";
 import AdvancedAlerts from "@/components/AdvancedAlerts";
 import HealthRecommendations from "@/components/HealthRecommendations";
 import AQIChatbot from "@/components/AQIChatbot";
+import { CityAQISelector } from "@/components/CityAQISelector";
 import { LocationData, getLocationById } from "@/data/locations";
 import { useEnvironmentalData } from "@/hooks/useEnvironmentalData";
 
@@ -38,9 +39,12 @@ const Index = () => {
 
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1 bg-card/50 border border-border/30 h-auto p-1">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1 bg-card/50 border border-border/30 h-auto p-1">
             <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
               Overview
+            </TabsTrigger>
+            <TabsTrigger value="cities" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+              World Cities
             </TabsTrigger>
             <TabsTrigger value="historical" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
               Historical
@@ -51,7 +55,7 @@ const Index = () => {
             <TabsTrigger value="health" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
               Health
             </TabsTrigger>
-            <TabsTrigger value="chatbot" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2 col-span-2 sm:col-span-1">
+            <TabsTrigger value="chatbot" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
               AI Assistant
             </TabsTrigger>
           </TabsList>
@@ -63,6 +67,10 @@ const Index = () => {
               isLoading={envLoading}
               error={envError}
             />
+          </TabsContent>
+
+          <TabsContent value="cities" className="space-y-8">
+            <CityAQISelector />
           </TabsContent>
 
           <TabsContent value="historical" className="space-y-8">
