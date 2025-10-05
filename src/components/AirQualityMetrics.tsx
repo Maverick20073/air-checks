@@ -248,25 +248,6 @@ const AirQualityMetrics: React.FC<AirQualityMetricsProps> = ({
         </Card>
       )}
 
-      {/* CO2 Data Link */}
-      {environmentalData.co2Url && (
-        <Card key="co2-url">
-          <CardHeader>
-            <CardTitle>CO₂ & GHG Data</CardTitle>
-            <CardDescription>Global environmental statistics from OWID</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <a
-              href={environmentalData.co2Url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline"
-            >
-              View CO₂ Dataset →
-            </a>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 };
