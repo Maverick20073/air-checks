@@ -1,14 +1,20 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bell, Settings, Activity, User, LogOut } from "lucide-react";
+import { Bell, Settings, Activity, User, LogOut, Menu, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 interface HeaderProps {
   activeTab?: string;
@@ -18,21 +24,23 @@ interface HeaderProps {
 const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
   const location = useLocation();
   const { user, profile, signOut } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleTabClick = (tab: string) => {
     onTabChange?.(tab);
+    setMobileMenuOpen(false);
   };
 
   return (
     <header className="w-full bg-card px-4 py-3 shadow-lg sticky top-0 z-50">
       <nav className="container mx-auto flex justify-between items-center">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-4">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-gradient-primary" />
             <span className="text-lg font-bold text-foreground">AirCheckNow</span>
           </Link>
           
-          <div className="hidden md:flex gap-6">
+          <div className="hidden lg:flex gap-6">
             <NavLink 
               to="/" 
               end
@@ -134,7 +142,145 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
         )}
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="hidden md:flex" asChild>
+          {/* Mobile Menu */}
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <SheetTrigger asChild className="lg:hidden">
+              <Button variant="ghost" size="icon">
+                <Menu className="w-5 h-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[80vw] sm:w-[350px]">
+              <div className="flex flex-col gap-4 mt-8">
+                <NavLink 
+                  to="/" 
+                  end
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) => 
+                    `font-semibold text-lg transition-smooth hover:text-primary py-2 ${
+                      isActive ? 'text-primary' : 'text-foreground'
+                    }`
+                  }
+                >
+                  Home
+                </NavLink>
+                <NavLink 
+                  to="/about"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) => 
+                    `font-semibold text-lg transition-smooth hover:text-primary py-2 ${
+                      isActive ? 'text-primary' : 'text-foreground'
+                    }`
+                  }
+                >
+                  About
+                </NavLink>
+                <NavLink 
+                  to="/contact"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) => 
+                    `font-semibold text-lg transition-smooth hover:text-primary py-2 ${
+                      isActive ? 'text-primary' : 'text-foreground'
+                    }`
+                  }
+                >
+                  Contact
+                </NavLink>
+                
+                {location.pathname === "/" && (
+                  <div className="border-t pt-4 mt-4">
+                    <p className="text-sm font-medium text-muted-foreground mb-3">Sections</p>
+                    <div className="flex flex-col gap-2">
+                      <button 
+                        onClick={() => handleTabClick('overview')}
+                        className={`text-left font-medium transition-colors px-3 py-2 rounded-md ${
+                          activeTab === 'overview' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'hover:text-primary hover:bg-accent'
+                        }`}
+                      >
+                        Overview
+                      </button>
+                      <button 
+                        onClick={() => handleTabClick('globe3d')}
+                        className={`text-left font-medium transition-colors px-3 py-2 rounded-md ${
+                          activeTab === 'globe3d' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'hover:text-primary hover:bg-accent'
+                        }`}
+                      >
+                        3D Globe
+                      </button>
+                      <button 
+                        onClick={() => handleTabClick('historical')}
+                        className={`text-left font-medium transition-colors px-3 py-2 rounded-md ${
+                          activeTab === 'historical' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'hover:text-primary hover:bg-accent'
+                        }`}
+                      >
+                        Historical
+                      </button>
+                      <button 
+                        onClick={() => handleTabClick('alerts')}
+                        className={`text-left font-medium transition-colors px-3 py-2 rounded-md ${
+                          activeTab === 'alerts' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'hover:text-primary hover:bg-accent'
+                        }`}
+                      >
+                        Alerts
+                      </button>
+                      <button 
+                        onClick={() => handleTabClick('health')}
+                        className={`text-left font-medium transition-colors px-3 py-2 rounded-md ${
+                          activeTab === 'health' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'hover:text-primary hover:bg-accent'
+                        }`}
+                      >
+                        Health
+                      </button>
+                      <button 
+                        onClick={() => handleTabClick('chatbot')}
+                        className={`text-left font-medium transition-colors px-3 py-2 rounded-md ${
+                          activeTab === 'chatbot' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'hover:text-primary hover:bg-accent'
+                        }`}
+                      >
+                        AI Chat
+                      </button>
+                    </div>
+                  </div>
+                )}
+                
+                <div className="border-t pt-4 mt-4">
+                  {user ? (
+                    <>
+                      <p className="text-sm font-medium mb-2">{profile?.full_name || user.email}</p>
+                      <Button variant="outline" size="sm" className="w-full mb-2" asChild>
+                        <Link to="/settings" onClick={() => setMobileMenuOpen(false)}>
+                          <Settings className="h-4 w-4 mr-2" />
+                          Settings
+                        </Link>
+                      </Button>
+                      <Button variant="outline" size="sm" className="w-full" onClick={() => { signOut(); setMobileMenuOpen(false); }}>
+                        <LogOut className="h-4 w-4 mr-2" />
+                        Sign Out
+                      </Button>
+                    </>
+                  ) : (
+                    <Button variant="default" size="sm" className="w-full" asChild>
+                      <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>Sign In</Link>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {/* Desktop Icons */}
+          <Button variant="ghost" size="icon" className="hidden lg:flex" asChild>
             <Link to="/settings">
               <Settings className="w-4 h-4" />
             </Link>
@@ -143,7 +289,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" className="hidden lg:flex">
                   <User className="w-4 h-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -164,7 +310,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button variant="default" size="sm" asChild>
+            <Button variant="default" size="sm" className="hidden lg:flex" asChild>
               <Link to="/auth">Sign In</Link>
             </Button>
           )}

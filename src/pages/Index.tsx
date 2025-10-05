@@ -23,28 +23,28 @@ const [selectedLocationData, setSelectedLocationData] = useState<LocationData | 
     <div className="min-h-screen bg-gradient-air-quality">
       <Header activeTab={activeTab} onTabChange={setActiveTab} />
       
-      <main className="container py-8">
+      <main className="container px-4 py-6 md:py-8">
         {/* Location Search Section */}
-        <section className="mb-8">
+        <section className="mb-6 md:mb-8">
           <LocationSearch onLocationSelect={handleLocationSelect} />
         </section>
 
         {/* Main Content Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 bg-card/50 border border-border/30">
-            <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1 bg-card/50 border border-border/30 h-auto p-1">
+            <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
               Overview
             </TabsTrigger>
-            <TabsTrigger value="historical" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              Historical Data
+            <TabsTrigger value="historical" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+              Historical
             </TabsTrigger>
-            <TabsTrigger value="alerts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="alerts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
               Alerts
             </TabsTrigger>
-            <TabsTrigger value="health" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              Health Guide
+            <TabsTrigger value="health" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+              Health
             </TabsTrigger>
-            <TabsTrigger value="chatbot" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="chatbot" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2 col-span-2 sm:col-span-1">
               AI Assistant
             </TabsTrigger>
           </TabsList>
@@ -73,9 +73,9 @@ const [selectedLocationData, setSelectedLocationData] = useState<LocationData | 
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border/30 mt-16 py-8">
-        <div className="container text-center text-muted-foreground">
-          <p className="text-sm">
+      <footer className="border-t border-border/30 mt-12 md:mt-16 py-6 md:py-8">
+        <div className="container px-4 text-center text-muted-foreground">
+          <p className="text-xs sm:text-sm">
             © 2024 AirCheckNow. Real-time air quality monitoring for a healthier world.
           </p>
           <p className="text-xs mt-2">
