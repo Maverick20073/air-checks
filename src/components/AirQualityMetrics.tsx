@@ -203,7 +203,7 @@ const AirQualityMetrics: React.FC<AirQualityMetricsProps> = ({
         <Card key="nasa-data">
           <CardHeader>
             <CardTitle>NASA POWER Climate Data</CardTitle>
-            <CardDescription>Historical climate parameters</CardDescription>
+            <CardDescription>Historical climate parameters (Latest Valid Data)</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-3">
@@ -211,7 +211,11 @@ const AirQualityMetrics: React.FC<AirQualityMetricsProps> = ({
                 <div>
                   <p className="text-sm text-muted-foreground">Temperature (2m)</p>
                   <p className="text-xl font-semibold">
-                    {Object.values(environmentalData.nasa.T2M).slice(-1)[0]?.toFixed(1)}°C
+                    {(() => {
+                      const validTemps = Object.values(environmentalData.nasa.T2M).filter(v => v > -100);
+                      const latestTemp = validTemps[validTemps.length - 1];
+                      return latestTemp !== undefined ? `${latestTemp.toFixed(1)}°C` : 'N/A';
+                    })()}
                   </p>
                 </div>
               )}
@@ -219,7 +223,11 @@ const AirQualityMetrics: React.FC<AirQualityMetricsProps> = ({
                 <div>
                   <p className="text-sm text-muted-foreground">Relative Humidity (2m)</p>
                   <p className="text-xl font-semibold">
-                    {Object.values(environmentalData.nasa.RH2M).slice(-1)[0]?.toFixed(1)}%
+                    {(() => {
+                      const validHumidity = Object.values(environmentalData.nasa.RH2M).filter(v => v > -100);
+                      const latestHumidity = validHumidity[validHumidity.length - 1];
+                      return latestHumidity !== undefined ? `${latestHumidity.toFixed(1)}%` : 'N/A';
+                    })()}
                   </p>
                 </div>
               )}
@@ -227,7 +235,11 @@ const AirQualityMetrics: React.FC<AirQualityMetricsProps> = ({
                 <div>
                   <p className="text-sm text-muted-foreground">Precipitation</p>
                   <p className="text-xl font-semibold">
-                    {Object.values(environmentalData.nasa.PRECTOTCORR).slice(-1)[0]?.toFixed(2)} mm
+                    {(() => {
+                      const validPrecip = Object.values(environmentalData.nasa.PRECTOTCORR).filter(v => v > -100);
+                      const latestPrecip = validPrecip[validPrecip.length - 1];
+                      return latestPrecip !== undefined ? `${latestPrecip.toFixed(2)} mm` : 'N/A';
+                    })()}
                   </p>
                 </div>
               )}
