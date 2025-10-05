@@ -48,18 +48,22 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
     );
   }
 
+  // Validate data - check if weather/aqi have valid structure (not error objects)
+  const weather = environmentalData?.weather?.main ? environmentalData.weather : null;
   const aqi = environmentalData?.aqi?.list?.[0];
-  const weather = environmentalData?.weather;
   const aqiLevel = aqi ? getAQILevel(aqi.main.aqi) : null;
   
-  // Check if we have any data at all
-  const hasAnyData = weather || aqi || environmentalData?.nasa || environmentalData?.co2Url;
+  // Check if NASA data has actual parameters
+  const hasNasaData = environmentalData?.nasa && Object.keys(environmentalData.nasa).length > 0;
   
-  if (!hasAnyData) {
+  // Check if we have any valid data at all
+  const hasAnyData = weather || aqi || hasNasaData || environmentalData?.co2Url;
+  
+  if (!environmentalData || !hasAnyData) {
     return (
       <Alert>
         <AlertCircle className="h-4 w-4" />
-        <AlertDescription>No environmental data available</AlertDescription>
+        <AlertDescription>No environmental data available. Please check API configuration.</AlertDescription>
       </Alert>
     );
   }
@@ -193,7 +197,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
       </div>
 
       {/* NASA POWER Climate Data */}
-      {environmentalData.nasa && (
+      {hasNasaData && (
         <Card>
           <CardHeader>
             <CardTitle>NASA POWER Climate Data</CardTitle>
@@ -201,7 +205,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-3">
-              {environmentalData.nasa.T2M && (
+              {environmentalData.nasa?.T2M && Object.keys(environmentalData.nasa.T2M).length > 0 && (
                 <div>
                   <p className="text-sm text-muted-foreground">Temperature (2m)</p>
                   <p className="text-xl font-semibold">
@@ -209,7 +213,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
                   </p>
                 </div>
               )}
-              {environmentalData.nasa.RH2M && (
+              {environmentalData.nasa?.RH2M && Object.keys(environmentalData.nasa.RH2M).length > 0 && (
                 <div>
                   <p className="text-sm text-muted-foreground">Relative Humidity (2m)</p>
                   <p className="text-xl font-semibold">
@@ -217,7 +221,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
                   </p>
                 </div>
               )}
-              {environmentalData.nasa.PRECTOTCORR && (
+              {environmentalData.nasa?.PRECTOTCORR && Object.keys(environmentalData.nasa.PRECTOTCORR).length > 0 && (
                 <div>
                   <p className="text-sm text-muted-foreground">Precipitation</p>
                   <p className="text-xl font-semibold">
