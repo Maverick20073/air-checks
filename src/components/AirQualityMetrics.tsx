@@ -1,0 +1,235 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AlertCircle, Wind, Droplets, Gauge, ThermometerSun, Cloud } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LocationData } from "@/data/locations";
+import { EnvironmentalData } from "@/hooks/useEnvironmentalData";
+
+interface AirQualityMetricsProps {
+  locationData: LocationData | null;
+  environmentalData: EnvironmentalData | null;
+  isLoading: boolean;
+  error: string | null;
+}
+
+const getAQILevel = (aqi: number) => {
+  if (aqi === 1) return { label: "Good", color: "bg-green-500" };
+  if (aqi === 2) return { label: "Fair", color: "bg-yellow-500" };
+  if (aqi === 3) return { label: "Moderate", color: "bg-orange-500" };
+  if (aqi === 4) return { label: "Poor", color: "bg-red-500" };
+  return { label: "Very Poor", color: "bg-purple-500" };
+};
+
+const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }: AirQualityMetricsProps) => {
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {[...Array(6)].map((_, i) => (
+          <Card key={i}>
+            <CardHeader>
+              <Skeleton className="h-4 w-[200px]" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-20 w-full" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (!environmentalData) {
+    return (
+      <Alert>
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>No environmental data available</AlertDescription>
+      </Alert>
+    );
+  }
+
+  const aqi = environmentalData.aqi?.list?.[0];
+  const weather = environmentalData.weather;
+  const aqiLevel = aqi ? getAQILevel(aqi.main.aqi) : null;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold">{locationData?.name || weather?.name || "Location"}</h2>
+        {aqiLevel && (
+          <Badge className={`${aqiLevel.color} text-white`}>
+            AQI: {aqiLevel.label}
+          </Badge>
+        )}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {/* Current Weather */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ThermometerSun className="h-5 w-5" />
+              Temperature
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold">{weather?.main?.temp?.toFixed(1)}°C</p>
+            <p className="text-sm text-muted-foreground">
+              Feels like: {weather?.main?.feels_like?.toFixed(1)}°C
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Humidity */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Droplets className="h-5 w-5" />
+              Humidity
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold">{weather?.main?.humidity}%</p>
+          </CardContent>
+        </Card>
+
+        {/* Wind Speed */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Wind className="h-5 w-5" />
+              Wind Speed
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold">{weather?.wind?.speed?.toFixed(1)} m/s</p>
+          </CardContent>
+        </Card>
+
+        {/* Pressure */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Gauge className="h-5 w-5" />
+              Pressure
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold">{weather?.main?.pressure} hPa</p>
+          </CardContent>
+        </Card>
+
+        {/* Weather Condition */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Cloud className="h-5 w-5" />
+              Condition
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold capitalize">
+              {weather?.weather?.[0]?.description || "N/A"}
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Air Quality Components */}
+        {aqi && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Air Quality Components</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>PM2.5:</span>
+                <span className="font-semibold">{aqi.components.pm2_5?.toFixed(2)} μg/m³</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>PM10:</span>
+                <span className="font-semibold">{aqi.components.pm10?.toFixed(2)} μg/m³</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>NO₂:</span>
+                <span className="font-semibold">{aqi.components.no2?.toFixed(2)} μg/m³</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>O₃:</span>
+                <span className="font-semibold">{aqi.components.o3?.toFixed(2)} μg/m³</span>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* NASA POWER Climate Data */}
+      {environmentalData.nasa && (
+        <Card>
+          <CardHeader>
+            <CardTitle>NASA POWER Climate Data</CardTitle>
+            <CardDescription>Historical climate parameters</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-3">
+              {environmentalData.nasa.T2M && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Temperature (2m)</p>
+                  <p className="text-xl font-semibold">
+                    {Object.values(environmentalData.nasa.T2M).slice(-1)[0]?.toFixed(1)}°C
+                  </p>
+                </div>
+              )}
+              {environmentalData.nasa.RH2M && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Relative Humidity (2m)</p>
+                  <p className="text-xl font-semibold">
+                    {Object.values(environmentalData.nasa.RH2M).slice(-1)[0]?.toFixed(1)}%
+                  </p>
+                </div>
+              )}
+              {environmentalData.nasa.PRECTOTCORR && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Precipitation</p>
+                  <p className="text-xl font-semibold">
+                    {Object.values(environmentalData.nasa.PRECTOTCORR).slice(-1)[0]?.toFixed(2)} mm
+                  </p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* CO2 Data Link */}
+      {environmentalData.co2Url && (
+        <Card>
+          <CardHeader>
+            <CardTitle>CO₂ & GHG Data</CardTitle>
+            <CardDescription>Global environmental statistics from OWID</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <a
+              href={environmentalData.co2Url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
+              View CO₂ Dataset →
+            </a>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+export default AirQualityMetrics;
