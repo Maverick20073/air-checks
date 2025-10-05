@@ -20,7 +20,7 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const { lat, lon, startDate = '20250101', endDate = '20251005' }: EnvironmentalDataRequest = await req.json();
     
-    const owmApiKey = Deno.env.get('OPENWEATHERMAP_API_KEY');
+    const owmApiKey = Deno.env.get('OPENWEATHER_API_KEY');
     
     if (!owmApiKey) {
       throw new Error('OpenWeatherMap API key not configured');
