@@ -48,18 +48,7 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
     );
   }
 
-  // Validate data - check if weather/aqi have valid structure (not error objects)
-  const weather = environmentalData?.weather?.main ? environmentalData.weather : null;
-  const aqi = environmentalData?.aqi?.list?.[0];
-  const aqiLevel = aqi ? getAQILevel(aqi.main.aqi) : null;
-  
-  // Check if NASA data has actual parameters
-  const hasNasaData = environmentalData?.nasa && Object.keys(environmentalData.nasa).length > 0;
-  
-  // Check if we have any valid data at all
-  const hasAnyData = weather || aqi || hasNasaData || environmentalData?.co2Url;
-  
-  if (!environmentalData || !hasAnyData) {
+  if (!environmentalData) {
     return (
       <Alert>
         <AlertCircle className="h-4 w-4" />
@@ -67,6 +56,22 @@ const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }
       </Alert>
     );
   }
+
+  // Validate data - check if weather/aqi have valid structure (not error objects)
+  const weather = environmentalData.weather?.main ? environmentalData.weather : null;
+  const aqi = environmentalData.aqi?.list?.[0];
+  const aqiLevel = aqi ? getAQILevel(aqi.main.aqi) : null;
+  
+  // Check if NASA data has actual parameters
+  const hasNasaData = environmentalData.nasa && Object.keys(environmentalData.nasa).length > 0;
+  
+  console.log('Environmental Data:', {
+    hasWeather: !!weather,
+    hasAqi: !!aqi,
+    hasNasaData,
+    hasCo2Url: !!environmentalData.co2Url,
+    nasaKeys: environmentalData.nasa ? Object.keys(environmentalData.nasa) : []
+  });
 
   return (
     <div className="space-y-6">
