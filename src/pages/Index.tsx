@@ -8,12 +8,19 @@ import AdvancedAlerts from "@/components/AdvancedAlerts";
 import HealthRecommendations from "@/components/HealthRecommendations";
 import AQIChatbot from "@/components/AQIChatbot";
 import { LocationData, getLocationById } from "@/data/locations";
+import { useEnvironmentalData } from "@/hooks/useEnvironmentalData";
 
 const Index = () => {
-const [selectedLocationData, setSelectedLocationData] = useState<LocationData | null>(
+  const [selectedLocationData, setSelectedLocationData] = useState<LocationData | null>(
     getLocationById('mumbai') // Default to Mumbai
   );
   const [activeTab, setActiveTab] = useState("overview");
+  
+  // Fetch environmental data for the selected location
+  const { data: environmentalData, isLoading: envLoading, error: envError } = useEnvironmentalData(
+    selectedLocationData?.coordinates.lat || 19.0760,
+    selectedLocationData?.coordinates.lng || 72.8777
+  );
 
   const handleLocationSelect = (locationData: LocationData) => {
     setSelectedLocationData(locationData);
@@ -50,7 +57,12 @@ const [selectedLocationData, setSelectedLocationData] = useState<LocationData | 
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8">
-            <AirQualityMetrics locationData={selectedLocationData} />
+            <AirQualityMetrics 
+              locationData={selectedLocationData} 
+              environmentalData={environmentalData}
+              isLoading={envLoading}
+              error={envError}
+            />
           </TabsContent>
 
           <TabsContent value="historical" className="space-y-8">

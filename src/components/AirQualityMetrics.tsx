@@ -1,8 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Activity, Wind, Eye, Zap, AlertTriangle, TrendingUp, TrendingDown } from "lucide-react";
+import { AlertTriangle, TrendingUp, TrendingDown, Wind, CloudRain, Sun, ThermometerSun } from "lucide-react";
 import { LocationData } from "@/data/locations";
+import { EnvironmentalData } from "@/hooks/useEnvironmentalData";
 
 interface MetricCardProps {
   icon: React.ReactNode;
@@ -22,6 +22,7 @@ const MetricCard = ({ icon, title, value, unit, status, trend, trendValue, descr
     const statusColors: Record<string, string> = {
       "good": "bg-aqi-good text-background",
       "moderate": "bg-aqi-moderate text-background", 
+      "poor": "bg-aqi-unhealthy text-background",
       "unhealthy": "bg-aqi-unhealthy text-background",
       "very-unhealthy": "bg-aqi-very-unhealthy text-background",
       "hazardous": "bg-aqi-hazardous text-background",
@@ -75,105 +76,214 @@ const MetricCard = ({ icon, title, value, unit, status, trend, trendValue, descr
   );
 };
 
-const AirQualityMetrics = ({ locationData }: { locationData: LocationData | null }) => {
-  const getAQIBgClass = (status: string) => {
-    switch (status) {
-      case "good": return "bg-aqi-good";
-      case "moderate": return "bg-aqi-moderate";
-      case "unhealthy": return "bg-aqi-unhealthy";
-      case "very-unhealthy": return "bg-aqi-very-unhealthy";
-      case "hazardous": return "bg-aqi-hazardous";
-      default: return "bg-muted";
-    }
-  };
+interface AirQualityMetricsProps {
+  locationData: LocationData | null;
+  environmentalData: EnvironmentalData | null;
+  isLoading: boolean;
+  error: string | null;
+}
+
+const AirQualityMetrics = ({ locationData, environmentalData, isLoading, error }: AirQualityMetricsProps) => {
   if (!locationData) {
     return (
-      <Card className="p-6 bg-gradient-card shadow-air-card border-border/50 text-center">
-        <p className="text-muted-foreground">Please select a location to view air quality data</p>
+      <Card className="p-6 bg-card/50 border-border/30">
+        <p className="text-muted-foreground">Please select a location to view air quality data.</p>
       </Card>
     );
   }
 
+  if (isLoading) {
+    return (
+      <Card className="p-6 bg-card/50 border-border/30">
+        <p className="text-muted-foreground">Loading environmental data...</p>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="p-6 bg-card/50 border-border/30">
+        <p className="text-destructive">Error: {error}</p>
+      </Card>
+    );
+  }
+
+  // Extract data from environmental response
+  const aqiValue = environmentalData?.aqi?.list?.[0]?.main?.aqi || 0;
+  const aqiComponents = environmentalData?.aqi?.list?.[0]?.components;
+  const weather = environmentalData?.weather;
+  const nasaData = environmentalData?.nasa;
+
+  const lastUpdated = new Date(environmentalData?.timestamp || new Date());
+  const formattedTime = lastUpdated.toLocaleTimeString('en-US', { 
+    hour: '2-digit', 
+    minute: '2-digit',
+    hour12: true 
+  });
+  const formattedDate = lastUpdated.toLocaleDateString('en-US', { 
+    month: 'short', 
+    day: 'numeric',
+    year: 'numeric'
+  });
+
+  // AQI status mapping (OpenWeatherMap uses 1-5 scale)
+  const getAQIStatus = (aqi: number): string => {
+    if (aqi === 1) return 'Good';
+    if (aqi === 2) return 'Fair';
+    if (aqi === 3) return 'Moderate';
+    if (aqi === 4) return 'Poor';
+    return 'Very Poor';
+  };
+
+  // Convert AQI scale to US EPA scale for display
+  const convertAQIToUSScale = (aqi: number): number => {
+    const mapping: Record<number, number> = {
+      1: 50,   // Good
+      2: 100,  // Fair
+      3: 150,  // Moderate
+      4: 200,  // Poor
+      5: 300,  // Very Poor
+    };
+    return mapping[aqi] || 0;
+  };
+
   const currentLocation = locationData.state 
     ? `${locationData.name}, ${locationData.state}, ${locationData.country}`
     : `${locationData.name}, ${locationData.country}`;
-  const lastUpdated = new Date(locationData.airQuality.lastUpdated).toLocaleString();
 
   return (
     <div className="space-y-6">
       {/* Location Header */}
       <div className="text-center space-y-2">
-        <h2 className="text-2xl font-bold text-foreground">{currentLocation}</h2>
+        <h1 className="text-2xl md:text-3xl font-bold text-foreground">{currentLocation}</h1>
         <p className="text-sm text-muted-foreground">
-          Last updated: {lastUpdated}
+          Last updated: {formattedTime} • {formattedDate}
         </p>
       </div>
 
       {/* Main AQI Display */}
-      <Card className="p-6 bg-gradient-card shadow-air-card border-border/50 text-center">
-        <div className="space-y-4">
-          <div className="flex items-center justify-center gap-2 text-muted-foreground">
-            <Activity className="w-5 h-5" />
-            <span className="font-medium">Air Quality Index</span>
-          </div>
-          
+      <Card className="p-6 md:p-8 bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="space-y-2">
-            <div className="text-5xl font-bold text-foreground">{locationData.airQuality.aqi}</div>
-            <div className="text-sm text-muted-foreground">AQI</div>
-            <Badge className={`${getAQIBgClass(locationData.airQuality.status)} text-background text-sm px-3 py-1`}>
-              {locationData.airQuality.status.charAt(0).toUpperCase() + locationData.airQuality.status.slice(1).replace('-', ' ')}
-            </Badge>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg md:text-xl font-semibold">Air Quality Index</h2>
+              <Badge variant="secondary" className="bg-primary/20">
+                {getAQIStatus(aqiValue)}
+              </Badge>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-5xl md:text-6xl font-bold text-primary">{convertAQIToUSScale(aqiValue)}</span>
+              <span className="text-muted-foreground">/ 500</span>
+            </div>
           </div>
-
-          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <AlertTriangle className="w-4 h-4" />
-            <span>Sensitive people should limit outdoor activities</span>
+          <div className="flex flex-col gap-4">
+            <div>
+              <div className="text-sm text-muted-foreground">Temperature</div>
+              <div className="text-xl font-semibold">{weather?.main?.temp?.toFixed(1) || 'N/A'}°C</div>
+            </div>
+            <div>
+              <div className="text-sm text-muted-foreground">Humidity</div>
+              <div className="text-xl font-semibold">{weather?.main?.humidity || 'N/A'}%</div>
+            </div>
           </div>
         </div>
       </Card>
 
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Detailed Metrics Grid */}
+      <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          icon={<Wind className="w-4 h-4" />}
+          icon={<Wind className="w-5 h-5" />}
           title="PM2.5"
-          value={locationData.airQuality.pm25}
+          value={aqiComponents?.pm2_5?.toFixed(1) || 'N/A'}
           unit="μg/m³"
-          trend="up"
-          trendValue="+12%"
-          description="Fine particles that can penetrate deep into lungs"
-        />
-        
-        <MetricCard
-          icon={<Eye className="w-4 h-4" />}
-          title="PM10"
-          value={locationData.airQuality.pm10}
-          unit="μg/m³"
-          trend="down"
-          trendValue="-5%"
-          description="Larger particles affecting respiratory system"
-        />
-        
-        <MetricCard
-          icon={<Zap className="w-4 h-4" />}
-          title="CO₂"
-          value={locationData.airQuality.co2}
-          unit="ppm"
-          trend="up"
-          trendValue="+8%"
-          description="Carbon dioxide concentration levels"
-        />
-        
-        <MetricCard
-          icon={<Activity className="w-4 h-4" />}
-          title="Ozone"
-          value={locationData.airQuality.ozone}
-          unit="μg/m³"
+          status={aqiValue <= 2 ? "good" : aqiValue <= 3 ? "moderate" : "poor"}
           trend="stable"
-          description="Ground-level ozone concentration"
+          trendValue="0%"
+          description="Fine particulate matter"
+        />
+        <MetricCard
+          icon={<Wind className="w-5 h-5" />}
+          title="PM10"
+          value={aqiComponents?.pm10?.toFixed(1) || 'N/A'}
+          unit="μg/m³"
+          status={aqiValue <= 2 ? "good" : aqiValue <= 3 ? "moderate" : "poor"}
+          trend="stable"
+          trendValue="0%"
+          description="Inhalable particulate matter"
+        />
+        <MetricCard
+          icon={<CloudRain className="w-5 h-5" />}
+          title="CO"
+          value={aqiComponents?.co ? (aqiComponents.co / 1000).toFixed(2) : 'N/A'}
+          unit="mg/m³"
+          status="good"
+          trend="stable"
+          trendValue="0%"
+          description="Carbon monoxide levels"
+        />
+        <MetricCard
+          icon={<Sun className="w-5 h-5" />}
+          title="Ozone (O₃)"
+          value={aqiComponents?.o3?.toFixed(1) || 'N/A'}
+          unit="μg/m³"
+          status={aqiValue <= 2 ? "good" : "moderate"}
+          trend="stable"
+          trendValue="0%"
+          description="Ground-level ozone"
         />
       </div>
 
+      {/* NASA POWER Climate Data */}
+      {nasaData && Object.keys(nasaData).length > 0 && (
+        <Card className="p-6 bg-card/50 border-border/30">
+          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <ThermometerSun className="w-5 h-5" />
+            NASA POWER Climate Data
+          </h3>
+          <div className="grid gap-4 md:grid-cols-3">
+            <div>
+              <div className="text-sm text-muted-foreground">Avg Temperature (2m)</div>
+              <div className="text-2xl font-bold">
+                {nasaData.T2M 
+                  ? `${(Object.values(nasaData.T2M).reduce((a: number, b: number) => a + b, 0) / Object.values(nasaData.T2M).length).toFixed(1)}°C` 
+                  : 'N/A'}
+              </div>
+            </div>
+            <div>
+              <div className="text-sm text-muted-foreground">Avg Precipitation</div>
+              <div className="text-2xl font-bold">
+                {nasaData.PRECTOTCORR 
+                  ? `${(Object.values(nasaData.PRECTOTCORR).reduce((a: number, b: number) => a + b, 0) / Object.values(nasaData.PRECTOTCORR).length).toFixed(2)} mm` 
+                  : 'N/A'}
+              </div>
+            </div>
+            <div>
+              <div className="text-sm text-muted-foreground">Avg Humidity (2m)</div>
+              <div className="text-2xl font-bold">
+                {nasaData.RH2M 
+                  ? `${(Object.values(nasaData.RH2M).reduce((a: number, b: number) => a + b, 0) / Object.values(nasaData.RH2M).length).toFixed(1)}%` 
+                  : 'N/A'}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* CO2 Data Reference */}
+      <Card className="p-6 bg-card/50 border-border/30">
+        <h3 className="text-lg font-semibold mb-2">Global CO₂ Data</h3>
+        <p className="text-sm text-muted-foreground mb-4">
+          Access comprehensive global CO₂ and greenhouse gas emissions data from Our World in Data
+        </p>
+        <a 
+          href={environmentalData?.co2Url} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="text-primary hover:underline text-sm font-medium"
+        >
+          View OWID CO₂ Dataset →
+        </a>
+      </Card>
     </div>
   );
 };
