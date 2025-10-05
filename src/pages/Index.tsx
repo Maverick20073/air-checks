@@ -6,7 +6,7 @@ import AirQualityMetrics from "@/components/AirQualityMetrics";
 import HistoricalChart from "@/components/HistoricalChart";
 import AdvancedAlerts from "@/components/AdvancedAlerts";
 import HealthRecommendations from "@/components/HealthRecommendations";
-import AQIChatbot from "@/components/AQIChatbot";
+import { SmartEnvironmentAssistant } from "@/components/SmartEnvironmentAssistant";
 import { CityAQISelector } from "@/components/CityAQISelector";
 import { CurrentLocationAQI } from "@/components/CurrentLocationAQI";
 import { LocationData, getLocationById } from "@/data/locations";
@@ -94,7 +94,7 @@ const Index = () => {
           </TabsContent>
 
           <TabsContent value="chatbot" className="space-y-8">
-            <AQIChatbot />
+            <SmartEnvironmentAssistant />
           </TabsContent>
 
         </Tabs>
