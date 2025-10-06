@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,16 +56,45 @@ export const WeatherAIAssistant = () => {
   };
 
   const speak = (text: string) => {
-    if ('speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.9;
-      utterance.pitch = 1;
-      window.speechSynthesis.speak(utterance);
+    try {
+      if ('speechSynthesis' in window && text) {
+        // Cancel any ongoing speech
+        window.speechSynthesis.cancel();
+        
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        utterance.lang = 'en-US';
+        
+        utterance.onerror = (event) => {
+          console.error('Speech synthesis error:', event);
+        };
+        
+        window.speechSynthesis.speak(utterance);
+      }
+    } catch (error) {
+      console.error('Error in speak function:', error);
     }
   };
 
+  // Cleanup speech synthesis on unmount
+  useEffect(() => {
+    return () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
   const handleAskAI = async () => {
-    if (!query.trim()) return;
+    if (!query.trim()) {
+      toast({
+        title: "Empty Query",
+        description: "Please enter a question about the weather.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     setLoading(true);
     const userMessage = query;
@@ -76,9 +105,24 @@ export const WeatherAIAssistant = () => {
       // Get location from browser
       const position = await new Promise<GeolocationPosition>((resolve, reject) => {
         if (!navigator.geolocation) {
-          reject(new Error("Geolocation not supported"));
+          reject(new Error("Geolocation is not supported by your browser"));
+          return;
         }
-        navigator.geolocation.getCurrentPosition(resolve, reject);
+        
+        const timeoutId = setTimeout(() => {
+          reject(new Error("Location request timed out"));
+        }, 10000);
+        
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            clearTimeout(timeoutId);
+            resolve(pos);
+          },
+          (err) => {
+            clearTimeout(timeoutId);
+            reject(new Error("Unable to retrieve your location. Please enable location permissions."));
+          }
+        );
       });
 
       const lat = position.coords.latitude;
@@ -102,7 +146,14 @@ export const WeatherAIAssistant = () => {
         }
       );
 
-      if (envError) throw envError;
+      if (envError) {
+        console.error("Environmental data error:", envError);
+        throw new Error("Failed to fetch weather data. Please try again.");
+      }
+
+      if (!envData) {
+        throw new Error("No environmental data received");
+      }
 
       // Call AI for analysis
       const { data: aiData, error: aiError } = await supabase.functions.invoke(
@@ -116,19 +167,38 @@ export const WeatherAIAssistant = () => {
         }
       );
 
-      if (aiError) throw aiError;
+      if (aiError) {
+        console.error("AI chat error:", aiError);
+        throw new Error("Failed to get AI response. Please try again.");
+      }
+
+      if (!aiData || !aiData.response) {
+        throw new Error("No response from AI assistant");
+      }
 
       const aiResponse = aiData.response;
       setMessages(prev => [...prev, { type: 'ai', text: aiResponse }]);
       
       // Speak the AI response
-      speak(aiResponse);
+      try {
+        speak(aiResponse);
+      } catch (speechError) {
+        console.error("Speech synthesis error:", speechError);
+        // Don't fail the whole request if speech fails
+      }
 
     } catch (error: any) {
-      console.error("Error:", error);
+      console.error("Error in handleAskAI:", error);
+      const errorMessage = error.message || "An unexpected error occurred. Please try again.";
+      
+      setMessages(prev => [...prev, { 
+        type: 'ai', 
+        text: `Sorry, I encountered an error: ${errorMessage}` 
+      }]);
+      
       toast({
         title: "Error",
-        description: error.message || "Failed to get AI response.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

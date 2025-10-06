@@ -15,7 +15,13 @@ serve(async (req) => {
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
+      console.error('LOVABLE_API_KEY is not configured');
+      throw new Error('AI service is not configured');
+    }
+
+    // Validate input data
+    if (!weatherData || !aqiData) {
+      throw new Error('Missing weather or AQI data');
     }
 
     const aiPrompt = `SYSTEM INSTRUCTIONS:
@@ -42,6 +48,7 @@ User Query: ${userQuery || 'Provide a general weather and air quality summary wi
 
 Please provide a professional, clear, and easy-to-understand analysis.`;
 
+    console.log('Calling Lovable AI gateway...');
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -61,21 +68,47 @@ Please provide a professional, clear, and easy-to-understand analysis.`;
     if (!response.ok) {
       const errorText = await response.text();
       console.error('AI gateway error:', response.status, errorText);
-      throw new Error(`AI gateway error: ${response.status}`);
+      
+      if (response.status === 429) {
+        throw new Error('Rate limit exceeded. Please try again in a moment.');
+      } else if (response.status === 402) {
+        throw new Error('AI service requires payment. Please contact support.');
+      } else {
+        throw new Error(`AI service error: ${response.status}`);
+      }
     }
 
     const data = await response.json();
+    
+    if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+      console.error('Invalid AI response structure:', data);
+      throw new Error('Invalid response from AI service');
+    }
+    
     const aiResponse = data.choices[0].message.content;
+    
+    if (!aiResponse) {
+      throw new Error('Empty response from AI service');
+    }
 
+    console.log('AI response generated successfully');
     return new Response(
       JSON.stringify({ response: aiResponse }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
     console.error('Error in weather-ai-chat:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    
     return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      JSON.stringify({ 
+        error: errorMessage,
+        details: error instanceof Error ? error.stack : undefined
+      }),
+      { 
+        status: 500, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
     );
   }
 });
