@@ -260,14 +260,6 @@ export const WeatherAIAssistant = () => {
 
       const aiResponse = aiData.response;
       setMessages(prev => [...prev, { type: 'ai', text: aiResponse }]);
-      
-      // Speak the AI response
-      try {
-        speak(aiResponse);
-      } catch (speechError) {
-        console.error("Speech synthesis error:", speechError);
-        // Don't fail the whole request if speech fails
-      }
 
     } catch (error: any) {
       console.error("Error in handleAskAI:", error);
