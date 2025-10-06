@@ -7,6 +7,7 @@ import HistoricalChart from "@/components/HistoricalChart";
 import AdvancedAlerts from "@/components/AdvancedAlerts";
 import HealthRecommendations from "@/components/HealthRecommendations";
 import { SmartEnvironmentAssistant } from "@/components/SmartEnvironmentAssistant";
+import { WeatherAIAssistant } from "@/components/WeatherAIAssistant";
 import { CityAQISelector } from "@/components/CityAQISelector";
 import { CurrentLocationAQI } from "@/components/CurrentLocationAQI";
 import { LocationData, getLocationById } from "@/data/locations";
@@ -94,7 +95,7 @@ const Index = () => {
           </TabsContent>
 
           <TabsContent value="chatbot" className="space-y-8">
-            <SmartEnvironmentAssistant />
+            <WeatherAIAssistant />
           </TabsContent>
 
         </Tabs>
