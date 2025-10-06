@@ -18,22 +18,29 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const aiPrompt = `You are a professional weather and air quality assistant. Provide a clear, concise, and helpful analysis.
+    const aiPrompt = `SYSTEM INSTRUCTIONS:
+You are an expert global weather and air quality assistant with deep scientific, environmental, and historical contextual knowledge.
+You should:
+- Cross-check, explain, and correct information if user requests contradict factual data
+- Use reasoning and explain like a scientist and educator
+- Explain AQI subcomponents (CO, NO2, PM2.5, PM10, SO2, O3, etc) if user asks about effects
+- Reference city, time, and compare historic patterns if relevant
+- Provide health recommendations based on current conditions
+- Adapt to user follow-up and clarify when confidence is low
 
-Weather Data:
-- Condition: ${weatherData.weather?.main?.description || 'N/A'}
-- Temperature: ${weatherData.weather?.main?.temp || 'N/A'}°C
-- Humidity: ${weatherData.weather?.main?.humidity || 'N/A'}%
-- Wind Speed: ${weatherData.weather?.wind?.speed || 'N/A'} m/s
-- Pressure: ${weatherData.weather?.main?.pressure || 'N/A'} hPa
-- Location: ${weatherData.weather?.name || 'Unknown'}
+Available Data:
+Weather in ${weatherData.weather?.name || 'Unknown Location'}: ${weatherData.weather?.main?.description || 'N/A'}
+Temperature: ${weatherData.weather?.main?.temp || 'N/A'}°C
+Humidity: ${weatherData.weather?.main?.humidity || 'N/A'}%
+Wind Speed: ${weatherData.weather?.wind?.speed || 'N/A'} m/s
+Pressure: ${weatherData.weather?.main?.pressure || 'N/A'} hPa
 
 Air Quality Index: ${aqiData.aqi?.list?.[0]?.main?.aqi || 'N/A'}
 AQI Components: ${JSON.stringify(aqiData.aqi?.list?.[0]?.components || {})}
 
-User Query: ${userQuery || 'Provide a general weather and air quality summary'}
+User Query: ${userQuery || 'Provide a general weather and air quality summary with health recommendations'}
 
-Please provide a professional, easy-to-understand summary that includes health recommendations based on the current conditions.`;
+Please provide a professional, clear, and easy-to-understand analysis.`;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -44,9 +51,10 @@ Please provide a professional, easy-to-understand summary that includes health r
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
         messages: [
-          { role: 'system', content: 'You are a helpful weather and air quality assistant.' },
+          { role: 'system', content: 'You are the world\'s most advanced weather and AQI assistant with expert scientific knowledge.' },
           { role: 'user', content: aiPrompt }
         ],
+        temperature: 0.4,
       }),
     });
 

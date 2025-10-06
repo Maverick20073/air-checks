@@ -31,9 +31,9 @@ export const WeatherAIAssistant = () => {
 
     const recognition = new (window as any).webkitSpeechRecognition();
     recognition.lang = 'en-US';
-    recognition.start();
-    setListening(true);
-
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
       setQuery(transcript);
@@ -50,6 +50,9 @@ export const WeatherAIAssistant = () => {
     };
 
     recognition.onend = () => setListening(false);
+    
+    recognition.start();
+    setListening(true);
   };
 
   const speak = (text: string) => {
@@ -145,7 +148,7 @@ export const WeatherAIAssistant = () => {
       <CardHeader>
         <CardTitle>AI Weather & AQI Assistant</CardTitle>
         <CardDescription>
-          Ask about weather conditions and air quality using voice or text
+          Ask about weather, air quality, science, or health recommendations
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -178,7 +181,7 @@ export const WeatherAIAssistant = () => {
 
         <div className="flex gap-2">
           <Input
-            placeholder="Ask about the weather..."
+            placeholder="Ask about weather, AQI, science, or health..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyPress={handleKeyPress}
