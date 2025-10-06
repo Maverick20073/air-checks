@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mic, Send } from "lucide-react";
+import { Loader2, Mic, MicOff, Send } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface Message {
   type: 'user' | 'ai';
@@ -17,7 +19,89 @@ export const WeatherAIAssistant = () => {
   const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [continuousMode, setContinuousMode] = useState(false);
   const { toast } = useToast();
+  const recognitionRef = useRef<any>(null);
+  const isProcessingRef = useRef(false);
+
+  // Setup continuous voice recognition
+  useEffect(() => {
+    if (!('webkitSpeechRecognition' in window)) {
+      return;
+    }
+
+    recognitionRef.current = new (window as any).webkitSpeechRecognition();
+    recognitionRef.current.lang = 'en-US';
+    recognitionRef.current.continuous = false;
+    recognitionRef.current.interimResults = false;
+
+    recognitionRef.current.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      console.log('Voice input received:', transcript);
+      setQuery(transcript);
+      
+      if (continuousMode && !isProcessingRef.current) {
+        // Auto-process in continuous mode
+        handleAskAI(transcript);
+      }
+    };
+
+    recognitionRef.current.onerror = (event: any) => {
+      console.error('Speech recognition error:', event.error);
+      setListening(false);
+      
+      if (event.error !== 'no-speech' && event.error !== 'aborted') {
+        toast({
+          title: "Voice Error",
+          description: "Voice recognition failed. Please try again.",
+          variant: "destructive",
+        });
+      }
+    };
+
+    recognitionRef.current.onend = () => {
+      setListening(false);
+      
+      // Auto-restart in continuous mode if not processing
+      if (continuousMode && !isProcessingRef.current && !loading) {
+        setTimeout(() => {
+          if (continuousMode && recognitionRef.current) {
+            try {
+              recognitionRef.current.start();
+              setListening(true);
+            } catch (err) {
+              console.error('Failed to restart recognition:', err);
+            }
+          }
+        }, 500);
+      }
+    };
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, [continuousMode, loading]);
+
+  // Start/stop continuous listening based on mode
+  useEffect(() => {
+    if (continuousMode && !listening && !loading && recognitionRef.current) {
+      try {
+        recognitionRef.current.start();
+        setListening(true);
+        toast({
+          title: "Listening Started",
+          description: "Speak your question about the weather.",
+        });
+      } catch (err) {
+        console.error('Failed to start recognition:', err);
+      }
+    } else if (!continuousMode && listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+    }
+  }, [continuousMode]);
 
   const handleStartListening = () => {
     if (!('webkitSpeechRecognition' in window)) {
@@ -29,30 +113,25 @@ export const WeatherAIAssistant = () => {
       return;
     }
 
-    const recognition = new (window as any).webkitSpeechRecognition();
-    recognition.lang = 'en-US';
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      setQuery(transcript);
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
       setListening(false);
-    };
+      return;
+    }
 
-    recognition.onerror = () => {
-      setListening(false);
+    try {
+      if (recognitionRef.current) {
+        recognitionRef.current.start();
+        setListening(true);
+      }
+    } catch (err) {
+      console.error('Failed to start recognition:', err);
       toast({
         title: "Error",
-        description: "Voice recognition failed. Please try again.",
+        description: "Failed to start voice recognition.",
         variant: "destructive",
       });
-    };
-
-    recognition.onend = () => setListening(false);
-    
-    recognition.start();
-    setListening(true);
+    }
   };
 
   const speak = (text: string) => {
@@ -86,8 +165,10 @@ export const WeatherAIAssistant = () => {
     };
   }, []);
 
-  const handleAskAI = async () => {
-    if (!query.trim()) {
+  const handleAskAI = async (voiceQuery?: string) => {
+    const questionText = voiceQuery || query;
+    
+    if (!questionText.trim()) {
       toast({
         title: "Empty Query",
         description: "Please enter a question about the weather.",
@@ -96,8 +177,9 @@ export const WeatherAIAssistant = () => {
       return;
     }
 
+    isProcessingRef.current = true;
     setLoading(true);
-    const userMessage = query;
+    const userMessage = questionText;
     setMessages(prev => [...prev, { type: 'user', text: userMessage }]);
     setQuery("");
 
@@ -203,6 +285,7 @@ export const WeatherAIAssistant = () => {
       });
     } finally {
       setLoading(false);
+      isProcessingRef.current = false;
     }
   };
 
@@ -222,6 +305,24 @@ export const WeatherAIAssistant = () => {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="continuous-mode"
+              checked={continuousMode}
+              onCheckedChange={setContinuousMode}
+              disabled={loading}
+            />
+            <Label htmlFor="continuous-mode" className="cursor-pointer">
+              Continuous Voice Mode
+            </Label>
+          </div>
+          {continuousMode && listening && (
+            <span className="text-sm text-primary animate-pulse">
+              🎤 Listening...
+            </span>
+          )}
+        </div>
         <ScrollArea className="h-[400px] w-full rounded-md border p-4">
           <div className="space-y-4">
             {messages.length === 0 ? (
@@ -262,12 +363,16 @@ export const WeatherAIAssistant = () => {
             variant="outline"
             size="icon"
             onClick={handleStartListening}
-            disabled={listening || loading}
+            disabled={loading || continuousMode}
           >
-            <Mic className={`h-4 w-4 ${listening ? 'text-destructive' : ''}`} />
+            {listening ? (
+              <Mic className="h-4 w-4 text-destructive animate-pulse" />
+            ) : (
+              <MicOff className="h-4 w-4" />
+            )}
           </Button>
           <Button
-            onClick={handleAskAI}
+            onClick={() => handleAskAI()}
             disabled={loading || !query.trim()}
             size="icon"
           >
@@ -279,9 +384,15 @@ export const WeatherAIAssistant = () => {
           </Button>
         </div>
         
-        {listening && (
+        {!continuousMode && listening && (
           <p className="text-sm text-muted-foreground animate-pulse">
-            Listening...
+            🎤 Listening... (Manual mode)
+          </p>
+        )}
+        
+        {continuousMode && (
+          <p className="text-xs text-muted-foreground">
+            💡 Tip: Speak your question and it will be processed automatically
           </p>
         )}
       </CardContent>
