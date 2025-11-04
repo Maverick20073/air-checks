@@ -1,0 +1,144 @@
+import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Send, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import BackButton from "@/components/BackButton";
+
+interface Message {
+  type: 'user' | 'ai';
+  text: string;
+}
+
+const WeatherChat = () => {
+  const navigate = useNavigate();
+  const [messages, setMessages] = useState<Message[]>([
+    { 
+      type: 'ai', 
+      text: "Hi! I'm your AQI & Weather AI. Ask me anything about weather or air quality in any city. For example: 'Weather in New York' or 'AQI in Mumbai'" 
+    }
+  ]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
+
+    const userMessage = input.trim();
+    setInput("");
+    setMessages(prev => [...prev, { type: 'user', text: userMessage }]);
+    setIsLoading(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('openweather-chat', {
+        body: { query: userMessage }
+      });
+
+      if (error) throw error;
+
+      if (data?.response) {
+        setMessages(prev => [...prev, { type: 'ai', text: data.response }]);
+      } else {
+        throw new Error('No response from AI');
+      }
+    } catch (error: any) {
+      console.error("Error:", error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to get response. Please try again.",
+        variant: "destructive"
+      });
+      setMessages(prev => [...prev, { 
+        type: 'ai', 
+        text: `Sorry, I couldn't process that request: ${error.message}. Try another city like 'London' or 'New York'.` 
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-100 to-white p-4">
+      <div className="container max-w-4xl mx-auto">
+        <div className="mb-6">
+          <BackButton onClick={() => navigate(-1)} />
+        </div>
+
+        <h1 className="text-3xl font-bold text-center mb-6 text-foreground">
+          🌤️ AQI & Weather AI Assistant
+        </h1>
+
+        <Card className="shadow-lg">
+          <ScrollArea 
+            className="h-[60vh] p-4" 
+            ref={scrollAreaRef}
+          >
+            <div className="space-y-4">
+              {messages.map((message, index) => (
+                <div
+                  key={index}
+                  className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[80%] p-3 rounded-lg whitespace-pre-line ${
+                      message.type === 'user'
+                        ? 'bg-primary text-primary-foreground ml-auto'
+                        : 'bg-muted text-foreground'
+                    }`}
+                  >
+                    {message.text}
+                  </div>
+                </div>
+              ))}
+              {isLoading && (
+                <div className="flex items-center gap-2 text-primary">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>AI is thinking...</span>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+
+          <div className="p-4 border-t flex gap-2">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="Ask about weather or AQI, e.g., 'AQI in Mumbai' or 'Weather in New York tomorrow'"
+              disabled={isLoading}
+              className="flex-1"
+            />
+            <Button 
+              onClick={handleSend} 
+              disabled={isLoading || !input.trim()}
+              size="icon"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default WeatherChat;
