@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bell, Settings, Activity, User, LogOut, Menu, X } from "lucide-react";
+import { Bell, Settings, Activity, User, LogOut, Menu, X, Moon, Sun } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSettings } from "@/contexts/SettingsContext";
 import { useState } from "react";
 import {
   DropdownMenu,
@@ -24,6 +25,7 @@ interface HeaderProps {
 const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
   const location = useLocation();
   const { user, profile, signOut } = useAuth();
+  const { darkMode, setDarkMode } = useSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleTabClick = (tab: string) => {
@@ -88,17 +90,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             >
               Overview
             </button>
-            <button 
-              onClick={() => handleTabClick('globe3d')}
-              className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
-                activeTab === 'globe3d' 
-                  ? 'bg-primary text-primary-foreground' 
-                  : 'hover:text-primary hover:bg-accent'
-              }`}
-            >
-              3D Globe
-            </button>
-            <button 
+            <button
               onClick={() => handleTabClick('historical')}
               className={`text-xs font-medium transition-colors px-2 py-1.5 rounded-md ${
                 activeTab === 'historical' 
@@ -200,17 +192,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
                       >
                         Overview
                       </button>
-                      <button 
-                        onClick={() => handleTabClick('globe3d')}
-                        className={`text-left font-medium transition-colors px-3 py-2 rounded-md ${
-                          activeTab === 'globe3d' 
-                            ? 'bg-primary text-primary-foreground' 
-                            : 'hover:text-primary hover:bg-accent'
-                        }`}
-                      >
-                        3D Globe
-                      </button>
-                      <button 
+                      <button
                         onClick={() => handleTabClick('historical')}
                         className={`text-left font-medium transition-colors px-3 py-2 rounded-md ${
                           activeTab === 'historical' 
@@ -255,6 +237,16 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
                 )}
                 
                 <div className="border-t pt-4 mt-4">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full mb-2"
+                    onClick={() => setDarkMode(!darkMode)}
+                  >
+                    {darkMode ? <Sun className="h-4 w-4 mr-2" /> : <Moon className="h-4 w-4 mr-2" />}
+                    {darkMode ? 'Light Mode' : 'Dark Mode'}
+                  </Button>
+                  
                   {user ? (
                     <>
                       <p className="text-sm font-medium mb-2">{profile?.full_name || user.email}</p>
@@ -280,6 +272,15 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
           </Sheet>
 
           {/* Desktop Icons */}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="hidden lg:flex"
+            onClick={() => setDarkMode(!darkMode)}
+          >
+            {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </Button>
+          
           <Button variant="ghost" size="icon" className="hidden lg:flex" asChild>
             <Link to="/settings">
               <Settings className="w-4 h-4" />
