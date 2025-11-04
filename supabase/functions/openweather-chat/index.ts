@@ -24,11 +24,14 @@ function getAQIInfo(aqiValue: number) {
 }
 
 function parseQuery(query: string) {
-  const lowerQuery = query.toLowerCase();
+  const lowerQuery = query.toLowerCase().replace(/[.,!?;:]/g, '');
+  const words = lowerQuery.split(/\s+/).filter(w => w.length > 0);
+  const wordCount = words.length;
+
   let city = 'London';
   let date = new Date().toISOString().split('T')[0];
 
-  const cityMatch = lowerQuery.match(/(?:in|aqi|weather)\s+([a-zA-Z\s,]+)(?:\?|$)/);
+  const cityMatch = lowerQuery.match(/(?:in|aqi|weather)\s+([a-zA-Z\s,]+?)(?:\s+(tomorrow|yesterday|today)|$|\?)/i);
   if (cityMatch) city = cityMatch[1].trim();
 
   if (lowerQuery.includes('tomorrow')) {
@@ -42,7 +45,27 @@ function parseQuery(query: string) {
   }
 
   const isAQI = lowerQuery.includes('aqi') || lowerQuery.includes('air quality');
-  return { city, date, isAQI };
+  const isExplain = lowerQuery.includes('explain') || lowerQuery.includes('what is') || 
+                     lowerQuery.includes('components') || lowerQuery.includes('how') || 
+                     lowerQuery.includes('why');
+
+  let responseTier: 'short' | 'medium' | 'long' = 'medium';
+  if (lowerQuery.startsWith('short:')) {
+    responseTier = 'short';
+    query = query.substring(6).trim();
+  } else if (lowerQuery.startsWith('medium:')) {
+    responseTier = 'medium';
+    query = query.substring(7).trim();
+  } else if (lowerQuery.startsWith('long:')) {
+    responseTier = 'long';
+    query = query.substring(5).trim();
+  } else {
+    if (wordCount <= 4 && !isExplain) responseTier = 'short';
+    else if (wordCount > 10 || isExplain) responseTier = 'long';
+    else responseTier = 'medium';
+  }
+
+  return { city, date, isAQI, isExplain, responseTier, originalQuery: query };
 }
 
 async function geocodeCity(city: string, apiKey: string) {
@@ -73,7 +96,7 @@ async function fetchWeatherData(lat: number, lon: number, apiKey: string) {
   return { weather, aqi };
 }
 
-function generateResponse(data: any, isAQI: boolean, city: string) {
+function generateTieredResponse(data: any, isAQI: boolean, isExplain: boolean, city: string, tier: 'short' | 'medium' | 'long') {
   const { weather, aqi } = data;
   const temp = weather.main.temp;
   const humidity = weather.main.humidity;
@@ -81,33 +104,117 @@ function generateResponse(data: any, isAQI: boolean, city: string) {
   const pressure = weather.main.pressure;
   const conditions = weather.weather[0].description;
   const clouds = weather.clouds.all;
+  const windDir = weather.wind.deg ? getWindDirection(weather.wind.deg) : 'variable';
 
-  let response = `📍 In ${city} (${new Date().toDateString()}):\n\n`;
-  response += `🌡️ Temperature: ${temp}°C\n`;
-  response += `💧 Humidity: ${humidity}%\n`;
-  response += `💨 Wind Speed: ${wind} m/s\n`;
-  response += `📊 Pressure: ${pressure} hPa\n`;
-  response += `☁️ Conditions: ${conditions}\n`;
-  response += `☁️ Cloud Cover: ${clouds}%\n`;
+  let response = `📍 In ${city} on ${new Date().toDateString()}:`;
 
-  if (isAQI && aqi?.list?.[0]) {
-    const aqiValue = aqi.list[0].main.aqi;
-    const components = aqi.list[0].components;
-    const aqiInfo = getAQIInfo(aqiValue * 50); // Convert 1-5 scale to AQI
+  if (tier === 'short') {
+    // 1-2 sentences, core facts
+    if (isExplain) {
+      response = isAQI 
+        ? '🌫️ AQI measures air pollution levels from 0-500; good is under 50. Higher values indicate more harmful pollution.'
+        : '🌤️ Weather is the short-term state of the atmosphere, like temperature and precipitation today.';
+    } else if (isAQI && aqi?.list?.[0]) {
+      const aqiValue = aqi.list[0].main.aqi * 50;
+      const aqiInfo = getAQIInfo(aqiValue);
+      response = `🌫️ AQI: ${aqiValue.toFixed(0)} (${aqiInfo.category}). ${aqiInfo.description.split('.')[0]}.`;
+    } else {
+      response = `🌤️ ${conditions}, ${temp}°C with ${humidity}% humidity.`;
+    }
+  } else if (tier === 'medium') {
+    // Bullet points, key details
+    response += '\n\n🌡️ Temperature: ' + temp.toFixed(1) + '°C\n';
+    response += '☁️ Conditions: ' + conditions + '\n';
+    response += '💧 Humidity: ' + humidity + '%\n';
     
-    response += `\n🌫️ Air Quality Index: ${aqiValue} (${aqiInfo.category})\n`;
-    response += `${aqiInfo.description}\n`;
-    response += `\n📊 Pollutant Details:\n`;
-    response += `  • PM2.5: ${components.pm2_5} µg/m³\n`;
-    response += `  • PM10: ${components.pm10} µg/m³\n`;
-    response += `  • O3: ${components.o3} µg/m³\n`;
-    response += `  • NO2: ${components.no2} µg/m³\n`;
-  } else if (isAQI) {
-    response += `\n✅ AQI data: Generally good based on current conditions.`;
+    if (isAQI && aqi?.list?.[0]) {
+      const aqiValue = aqi.list[0].main.aqi * 50;
+      const components = aqi.list[0].components;
+      const aqiInfo = getAQIInfo(aqiValue);
+      response += '\n🌫️ AQI: ' + aqiValue.toFixed(0) + ' (' + aqiInfo.category + ')\n';
+      response += '  ' + aqiInfo.description.split('.')[0] + '.\n';
+      response += '\n📊 Key Pollutants:\n';
+      response += '  • PM2.5: ' + components.pm2_5.toFixed(1) + ' µg/m³\n';
+      response += '  • PM10: ' + components.pm10.toFixed(1) + ' µg/m³\n';
+    } else {
+      response += '💨 Wind: ' + wind.toFixed(1) + ' m/s from ' + windDir + '\n';
+      response += '📊 Pressure: ' + pressure + ' hPa';
+    }
+  } else { // long
+    // Full breakdown with explanations
+    response += '\n\n📋 **Detailed Weather Analysis:**\n\n';
+    response += '1. 🌡️ **Temperature**: ' + temp.toFixed(1) + '°C\n';
+    response += '   Influenced by solar radiation and cloud cover.\n\n';
+    
+    response += '2. 💧 **Humidity**: ' + humidity + '%\n';
+    response += '   Air feels ' + (humidity > 70 ? 'muggy and heavy' : humidity > 40 ? 'comfortable' : 'dry') + '.\n\n';
+    
+    response += '3. 🌧️ **Precipitation**: ' + (conditions.includes('rain') ? 'Rain expected' : 'None anticipated') + '\n';
+    response += '   Current conditions: ' + conditions + '.\n\n';
+    
+    response += '4. 💨 **Wind**: ' + wind.toFixed(1) + ' m/s from ' + windDir + '\n';
+    response += '   ' + (wind > 10 ? 'Strong winds expected' : wind > 5 ? 'Moderate breeze' : 'Light winds') + '.\n\n';
+    
+    response += '5. 📊 **Pressure**: ' + pressure + ' hPa\n';
+    response += '   ' + (pressure > 1013 ? 'High (stable weather)' : 'Low (potentially unsettled)') + '.\n\n';
+    
+    response += '6. ☁️ **Cloud Cover**: ' + clouds + '%\n';
+    response += '   Sky is ' + (clouds > 75 ? 'mostly cloudy' : clouds > 25 ? 'partly cloudy' : 'mostly clear') + '.\n\n';
+    
+    response += '7. 👁️ **Visibility**: ' + (weather.visibility ? (weather.visibility / 1000).toFixed(1) + ' km' : 'Good') + '\n\n';
+
+    if (isAQI && aqi?.list?.[0]) {
+      const aqiValue = aqi.list[0].main.aqi * 50;
+      const components = aqi.list[0].components;
+      const aqiInfo = getAQIInfo(aqiValue);
+      
+      response += '🌫️ **Air Quality Details:**\n';
+      response += 'AQI: ' + aqiValue.toFixed(0) + ' (' + aqiInfo.category + ')\n';
+      response += aqiInfo.description + '\n\n';
+      response += '📊 **Pollutant Breakdown:**\n';
+      response += '  • PM2.5: ' + components.pm2_5.toFixed(1) + ' µg/m³ (fine particles)\n';
+      response += '  • PM10: ' + components.pm10.toFixed(1) + ' µg/m³ (coarse particles)\n';
+      response += '  • O3: ' + components.o3.toFixed(1) + ' µg/m³ (ozone)\n';
+      response += '  • NO2: ' + components.no2.toFixed(1) + ' µg/m³ (nitrogen dioxide)\n';
+      response += '  • CO: ' + components.co.toFixed(1) + ' µg/m³ (carbon monoxide)\n\n';
+    }
+
+    response += '🎓 **Weather vs Climate:**\n';
+    response += 'Weather is short-term atmospheric conditions (today\'s forecast).\n';
+    response += 'Climate is long-term averages and patterns (seasonal norms).\n\n';
+    
+    response += '💡 **Recommendations:**\n';
+    if (conditions.includes('rain')) {
+      response += '☔ Umbrella needed. Stay dry!\n';
+    } else if (temp > 30) {
+      response += '🌞 Hot day ahead. Stay hydrated and use sun protection.\n';
+    } else if (temp < 5) {
+      response += '🧥 Cold weather. Dress warmly!\n';
+    } else {
+      response += '✨ Nice conditions. Enjoy your day!\n';
+    }
+
+    if (isAQI && aqi?.list?.[0]) {
+      const aqiValue = aqi.list[0].main.aqi * 50;
+      if (aqiValue > 150) {
+        response += '😷 High pollution. Sensitive groups should limit outdoor activities.\n';
+      } else if (aqiValue > 100) {
+        response += '⚠️ Moderate pollution. Sensitive individuals may be affected.\n';
+      }
+    }
+
+    if (isExplain) {
+      response = '👨‍🏫 **Expert Explanation:**\n\nWeather represents the atmosphere\'s current state at a specific location and time.\n\n' + response;
+    }
   }
 
-  response += `\n\n💡 Advice: ${conditions.includes('rain') ? 'Carry an umbrella! ☔' : 'Enjoy the day! ☀️'}`;
-  return response;
+  return { response, tier };
+}
+
+function getWindDirection(degrees: number): string {
+  const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  const index = Math.round(degrees / 22.5) % 16;
+  return directions[index];
 }
 
 serve(async (req) => {
@@ -123,13 +230,15 @@ serve(async (req) => {
       throw new Error('OpenWeather API key is not configured');
     }
 
-    const { city, date, isAQI } = parseQuery(query);
+    const { city, date, isAQI, isExplain, responseTier } = parseQuery(query);
+    console.log('Parsed query:', { city, isAQI, isExplain, responseTier });
+    
     const { lat, lon, name } = await geocodeCity(city, API_KEY);
     const data = await fetchWeatherData(lat, lon, API_KEY);
-    const response = generateResponse(data, isAQI, name);
+    const { response, tier } = generateTieredResponse(data, isAQI, isExplain, name, responseTier);
 
     return new Response(
-      JSON.stringify({ response }),
+      JSON.stringify({ response, tier }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {

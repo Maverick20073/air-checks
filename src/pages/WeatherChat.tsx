@@ -19,7 +19,7 @@ const WeatherChat = () => {
   const [messages, setMessages] = useState<Message[]>([
     { 
       type: 'ai', 
-      text: "Hi! I'm your AQI & Weather AI. Ask me anything about weather or air quality in any city. For example: 'Weather in New York' or 'AQI in Mumbai'" 
+      text: "Hi! I'm your adaptive AQI & Weather AI. Ask simply for short answers, or explain for details.\n\nExamples:\n• 'Weather today' (short)\n• 'AQI in Mumbai' (medium)\n• 'Explain air quality components' (long)\n\nTip: Prefix with 'short:', 'medium:', or 'long:' to override automatic response length!" 
     }
   ]);
   const [input, setInput] = useState("");
@@ -49,7 +49,11 @@ const WeatherChat = () => {
       if (error) throw error;
 
       if (data?.response) {
-        setMessages(prev => [...prev, { type: 'ai', text: data.response }]);
+        let responseText = data.response;
+        if (data.tier) {
+          responseText += `\n\n📏 Response tier: ${data.tier}`;
+        }
+        setMessages(prev => [...prev, { type: 'ai', text: responseText }]);
       } else {
         throw new Error('No response from AI');
       }
@@ -123,7 +127,7 @@ const WeatherChat = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Ask about weather or AQI, e.g., 'AQI in Mumbai' or 'Weather in New York tomorrow'"
+              placeholder="E.g., 'Weather in Paris', 'Explain AQI', 'short: AQI Mumbai', 'long: Climate vs Weather'"
               disabled={isLoading}
               className="flex-1"
             />
