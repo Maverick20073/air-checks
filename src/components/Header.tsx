@@ -74,6 +74,16 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             >
               Contact
             </NavLink>
+            <NavLink 
+              to="/forecast"
+              className={({ isActive }) => 
+                `font-semibold transition-smooth hover:text-primary ${
+                  isActive ? 'text-primary' : 'text-foreground'
+                }`
+              }
+            >
+              Forecast
+            </NavLink>
           </div>
         </div>
 
@@ -176,6 +186,17 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
                   }
                 >
                   Contact
+                </NavLink>
+                <NavLink 
+                  to="/forecast"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) => 
+                    `font-semibold text-lg transition-smooth hover:text-primary py-2 ${
+                      isActive ? 'text-primary' : 'text-foreground'
+                    }`
+                  }
+                >
+                  Forecast
                 </NavLink>
                 
                 {location.pathname === "/" && (
