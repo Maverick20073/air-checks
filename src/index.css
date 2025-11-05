@@ -180,3 +180,53 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  .glass-card {
+    @apply bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl;
+  }
+  
+  .weather-gradient {
+    background: linear-gradient(to bottom, #87CEEB, #98FB98);
+  }
+  
+  .dark .weather-gradient {
+    background: linear-gradient(to bottom, #1e3c72, #2a5298);
+  }
+  
+  .aqi-badge {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-full font-bold text-white shadow-md;
+  }
+  
+  .aqi-good {
+    background: linear-gradient(45deg, #4CAF50, #8BC34A);
+  }
+  
+  .aqi-moderate {
+    background: linear-gradient(45deg, #FF9800, #FFC107);
+  }
+  
+  .aqi-unhealthy {
+    background: linear-gradient(45deg, #FF5722, #F44336);
+  }
+  
+  .aqi-very-unhealthy {
+    background: linear-gradient(45deg, #9C27B0, #E91E63);
+  }
+  
+  .aqi-hazardous {
+    background: linear-gradient(45deg, #F44336, #D32F2F);
+  }
+  
+  .chat-bubble {
+    @apply rounded-2xl px-4 py-3 my-2 max-w-[80%] break-words;
+  }
+  
+  .user-bubble {
+    @apply bg-blue-500 text-white ml-auto;
+  }
+  
+  .ai-bubble {
+    @apply bg-white/90 text-gray-800 dark:bg-black/80 dark:text-white;
+  }
+}
