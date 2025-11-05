@@ -24,29 +24,28 @@ serve(async (req) => {
       throw new Error('Missing weather or AQI data');
     }
 
-    const aiPrompt = `SYSTEM INSTRUCTIONS:
-You are an expert global weather and air quality assistant with deep scientific, environmental, and historical contextual knowledge.
-You should:
-- Cross-check, explain, and correct information if user requests contradict factual data
-- Use reasoning and explain like a scientist and educator
-- Explain AQI subcomponents (CO, NO2, PM2.5, PM10, SO2, O3, etc) if user asks about effects
-- Reference city, time, and compare historic patterns if relevant
-- Provide health recommendations based on current conditions
-- Adapt to user follow-up and clarify when confidence is low
+    // Prepare the user query with context
+    const contextMessage = `You are an expert weather and air quality assistant. Analyze the following data and respond to the user's question:
 
-Available Data:
-Weather in ${weatherData.weather?.name || 'Unknown Location'}: ${weatherData.weather?.main?.description || 'N/A'}
-Temperature: ${weatherData.weather?.main?.temp || 'N/A'}°C
-Humidity: ${weatherData.weather?.main?.humidity || 'N/A'}%
-Wind Speed: ${weatherData.weather?.wind?.speed || 'N/A'} m/s
-Pressure: ${weatherData.weather?.main?.pressure || 'N/A'} hPa
+Weather Data:
+- Location: ${weatherData.weather?.name || 'Unknown'}
+- Conditions: ${weatherData.weather?.weather?.[0]?.description || 'N/A'}
+- Temperature: ${weatherData.weather?.main?.temp || 'N/A'}°C
+- Humidity: ${weatherData.weather?.main?.humidity || 'N/A'}%
+- Wind Speed: ${weatherData.weather?.wind?.speed || 'N/A'} m/s
+- Pressure: ${weatherData.weather?.main?.pressure || 'N/A'} hPa
 
-Air Quality Index: ${aqiData.aqi?.list?.[0]?.main?.aqi || 'N/A'}
-AQI Components: ${JSON.stringify(aqiData.aqi?.list?.[0]?.components || {})}
+Air Quality Data:
+- AQI Level: ${aqiData.aqi?.list?.[0]?.main?.aqi || 'N/A'}
+- PM2.5: ${aqiData.aqi?.list?.[0]?.components?.pm2_5 || 'N/A'} µg/m³
+- PM10: ${aqiData.aqi?.list?.[0]?.components?.pm10 || 'N/A'} µg/m³
+- O3: ${aqiData.aqi?.list?.[0]?.components?.o3 || 'N/A'} µg/m³
+- NO2: ${aqiData.aqi?.list?.[0]?.components?.no2 || 'N/A'} µg/m³
+- CO: ${aqiData.aqi?.list?.[0]?.components?.co || 'N/A'} µg/m³
 
-User Query: ${userQuery || 'Provide a general weather and air quality summary with health recommendations'}
+User Question: ${userQuery || 'Provide a general weather and air quality summary with health recommendations.'}
 
-Please provide a professional, clear, and easy-to-understand analysis.`;
+Please provide a clear, professional analysis with health recommendations based on the current conditions.`;
 
     console.log('Calling Lovable AI gateway...');
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -56,12 +55,12 @@ Please provide a professional, clear, and easy-to-understand analysis.`;
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
+        model: 'google/gemini-2.0-flash-lite',
         messages: [
-          { role: 'system', content: 'You are the world\'s most advanced weather and AQI assistant with expert scientific knowledge.' },
-          { role: 'user', content: aiPrompt }
+          { role: 'user', content: contextMessage }
         ],
-        temperature: 0.4,
+        temperature: 0.5,
+        max_tokens: 1000
       }),
     });
 
