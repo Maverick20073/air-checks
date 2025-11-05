@@ -81,17 +81,17 @@ const WeatherChat = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-100 to-white p-4">
+    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-background/90 p-4 transition-all duration-300">
       <div className="container max-w-4xl mx-auto">
         <div className="mb-6">
           <BackButton onClick={() => navigate(-1)} />
         </div>
 
-        <h1 className="text-3xl font-bold text-center mb-6 text-foreground">
+        <h1 className="text-3xl font-bold text-center mb-6 text-foreground transition-colors duration-300">
           🌤️ AQI & Weather AI Assistant
         </h1>
 
-        <Card className="shadow-lg">
+        <Card className="shadow-elegant transition-all duration-300">
           <ScrollArea 
             className="h-[60vh] p-4" 
             ref={scrollAreaRef}
@@ -103,10 +103,10 @@ const WeatherChat = () => {
                   className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[80%] p-3 rounded-lg whitespace-pre-line ${
+                    className={`max-w-[80%] p-3 rounded-lg whitespace-pre-line transition-all duration-300 ${
                       message.type === 'user'
-                        ? 'bg-primary text-primary-foreground ml-auto'
-                        : 'bg-muted text-foreground'
+                        ? 'bg-primary text-primary-foreground ml-auto shadow-sm'
+                        : 'bg-muted text-foreground shadow-sm'
                     }`}
                   >
                     {message.text}
@@ -114,7 +114,7 @@ const WeatherChat = () => {
                 </div>
               ))}
               {isLoading && (
-                <div className="flex items-center gap-2 text-primary">
+                <div className="flex items-center gap-2 text-primary transition-colors duration-300">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>AI is thinking...</span>
                 </div>
@@ -122,19 +122,20 @@ const WeatherChat = () => {
             </div>
           </ScrollArea>
 
-          <div className="p-4 border-t flex gap-2">
+          <div className="p-4 border-t transition-colors duration-300 flex gap-2">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="E.g., 'Weather in Paris', 'Explain AQI', 'short: AQI Mumbai', 'long: Climate vs Weather'"
               disabled={isLoading}
-              className="flex-1"
+              className="flex-1 transition-all duration-300"
             />
             <Button 
               onClick={handleSend} 
               disabled={isLoading || !input.trim()}
               size="icon"
+              className="transition-all duration-300"
             >
               <Send className="h-4 w-4" />
             </Button>
