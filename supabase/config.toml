@@ -17,3 +17,9 @@ verify_jwt = false
 
 [functions.weather-ai-chat]
 verify_jwt = false
+
+[functions.weather-forecast]
+verify_jwt = false
+
+[functions.weather-history]
+verify_jwt = false

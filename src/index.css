@@ -66,6 +66,13 @@
 
     --radius: 0.75rem;
 
+    /* Chart colors for data visualization */
+    --chart-1: 280 100% 70%;    /* Primary purple */
+    --chart-2: 200 90% 60%;     /* Blue */
+    --chart-3: 120 60% 50%;     /* Green */
+    --chart-4: 25 85% 55%;      /* Orange */
+    --chart-5: 0 75% 60%;       /* Red */
+
     --sidebar-background: 0 0% 98%;
 
     --sidebar-foreground: 240 5.3% 26.1%;

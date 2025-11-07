@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import HistoricalChart from "@/components/HistoricalChart";
 import { 
   Cloud, 
   CloudRain, 
@@ -19,7 +20,8 @@ import {
   MapPin,
   Settings as SettingsIcon,
   Send,
-  Loader2
+  Loader2,
+  BarChart3
 } from "lucide-react";
 
 interface Message {
@@ -28,7 +30,7 @@ interface Message {
 }
 
 const WeatherDashboard = () => {
-  const [activeSection, setActiveSection] = useState<'weather' | 'aqi' | 'ai'>('weather');
+  const [activeSection, setActiveSection] = useState<'weather' | 'aqi' | 'ai' | 'history'>('weather');
   const [showSettings, setShowSettings] = useState(false);
   const [cityInput, setCityInput] = useState('');
   const [currentCity, setCurrentCity] = useState('London');
@@ -240,6 +242,13 @@ const WeatherDashboard = () => {
               AI Assistant
             </Button>
             <Button 
+              variant={activeSection === 'history' ? 'secondary' : 'ghost'}
+              onClick={() => setActiveSection('history')}
+              className="text-white hover:text-white"
+            >
+              <BarChart3 className="h-4 w-4" />
+            </Button>
+            <Button 
               variant="ghost"
               onClick={() => setShowSettings(!showSettings)}
               className="text-white hover:text-white"
@@ -368,6 +377,13 @@ const WeatherDashboard = () => {
               <p className="text-center text-white py-12">Loading AQI data...</p>
             )}
           </Card>
+        )}
+
+        {/* Historical Data Section */}
+        {activeSection === 'history' && (
+          <div className="mb-6">
+            <HistoricalChart city={currentCity} />
+          </div>
         )}
 
         {/* AI Assistant Section */}
