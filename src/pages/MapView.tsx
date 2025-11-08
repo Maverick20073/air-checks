@@ -47,7 +47,7 @@ const MapView = () => {
   const fetchCityData = async (city: { name: string; lat: number; lon: number }) => {
     try {
       const { data, error } = await supabase.functions.invoke("get-aqi", {
-        body: { city: city.name },
+        body: { city: city.name, lat: city.lat, lon: city.lon },
       });
 
       if (error) throw error;
@@ -56,10 +56,10 @@ const MapView = () => {
         name: city.name,
         lat: city.lat,
         lon: city.lon,
-        aqi: data.aqi?.list?.[0]?.main?.aqi || 0,
-        temp: data.weather?.main?.temp || 0,
-        weather: data.weather?.weather?.[0]?.description || "N/A",
-        humidity: data.weather?.main?.humidity || 0,
+        aqi: typeof data.aqi === 'number' ? data.aqi : 0,
+        temp: data.weather?.temp || 0,
+        weather: data.weather?.description || "N/A",
+        humidity: data.weather?.humidity || 0,
       };
     } catch (error) {
       console.error(`Error fetching data for ${city.name}:`, error);

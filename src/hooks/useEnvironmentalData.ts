@@ -54,14 +54,26 @@ export const useEnvironmentalData = (lat: number, lon: number) => {
       setIsLoading(true);
       setError(null);
 
+      // Calculate date range for NASA data (last 30 days)
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - 30);
+      
+      const formatDate = (date: Date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}${month}${day}`;
+      };
+
       const { data: result, error: functionError } = await supabase.functions.invoke(
         'fetch-environmental-data',
         {
           body: {
             lat,
             lon,
-            startDate: '20250101',
-            endDate: '20251005',
+            startDate: formatDate(startDate),
+            endDate: formatDate(endDate),
           },
         }
       );

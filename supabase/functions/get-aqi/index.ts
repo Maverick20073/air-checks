@@ -11,48 +11,86 @@ serve(async (req) => {
   }
 
   try {
-    const { city } = await req.json();
+    const { city, lat, lon } = await req.json();
     
-    if (!city) {
+    if (!city && (!lat || !lon)) {
       return new Response(
-        JSON.stringify({ error: 'City parameter is required' }),
+        JSON.stringify({ error: 'City or coordinates (lat, lon) are required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     const WAQI_TOKEN = Deno.env.get('WAQI_TOKEN');
+    const OPENWEATHER_API_KEY = Deno.env.get('OPENWEATHER_API_KEY');
+    
     if (!WAQI_TOKEN) {
       throw new Error('WAQI_TOKEN not configured');
     }
 
-    console.log('Fetching AQI data for city:', city);
+    console.log('Fetching data for:', city || `${lat},${lon}`);
     
-    const url = `https://api.waqi.info/search/?token=${WAQI_TOKEN}&keyword=${encodeURIComponent(city)}`;
-    const response = await fetch(url);
-    const data = await response.json();
+    // Fetch AQI data from WAQI
+    let aqiValue: number | string = "N/A";
+    let stationName = "Not found";
+    let aqiUrl = '';
     
-    console.log('WAQI API response:', JSON.stringify(data));
-
-    let result;
-    if (data.status === "ok" && data.data && data.data.length > 0) {
-      const station = data.data[0].station;
-      const aqi = data.data[0].aqi;
-      const browserUrl = `https://aqicn.org/city/${station.url}/`;
+    if (city) {
+      const waqiUrl = `https://api.waqi.info/search/?token=${WAQI_TOKEN}&keyword=${encodeURIComponent(city)}`;
+      const aqiResponse = await fetch(waqiUrl);
+      const aqiData = await aqiResponse.json();
       
-      result = {
-        city,
-        aqi,
-        url: browserUrl,
-        station: station.name
-      };
-    } else {
-      result = {
-        city,
-        aqi: "N/A",
-        url: `https://aqicn.org/search/${encodeURIComponent(city)}/`,
-        station: "Not found"
-      };
+      console.log('WAQI API response:', JSON.stringify(aqiData));
+
+      if (aqiData.status === "ok" && aqiData.data && aqiData.data.length > 0) {
+        const station = aqiData.data[0].station;
+        aqiValue = aqiData.data[0].aqi;
+        stationName = station.name;
+        aqiUrl = `https://aqicn.org/city/${station.url}/`;
+      } else {
+        aqiUrl = `https://aqicn.org/search/${encodeURIComponent(city)}/`;
+      }
     }
+
+    // Fetch weather data from OpenWeather if API key is available
+    let weatherData = null;
+    if (OPENWEATHER_API_KEY) {
+      try {
+        let weatherUrl = '';
+        if (lat && lon) {
+          weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${OPENWEATHER_API_KEY}`;
+        } else if (city) {
+          weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${OPENWEATHER_API_KEY}`;
+        }
+        
+        if (weatherUrl) {
+          const weatherResponse = await fetch(weatherUrl);
+          const data = await weatherResponse.json();
+          
+          if (data.cod === 200) {
+            weatherData = {
+              temp: data.main.temp,
+              feels_like: data.main.feels_like,
+              humidity: data.main.humidity,
+              pressure: data.main.pressure,
+              description: data.weather[0].description,
+              main: data.weather[0].main,
+              wind_speed: data.wind.speed,
+            };
+            console.log('Weather data fetched successfully');
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch weather data:', error);
+      }
+    }
+
+    const result = {
+      city: city || `${lat},${lon}`,
+      aqi: aqiValue,
+      url: aqiUrl,
+      station: stationName,
+      weather: weatherData
+    };
 
     console.log('Returning result:', result);
 
