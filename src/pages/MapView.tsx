@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import mapboxgl from "mapbox-gl";
-import "mapbox-gl/dist/mapbox-gl.css";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, MapPin, Wind, Layers } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Loader2, MapPin, Wind, Cloud, CloudRain, Thermometer, Layers } from "lucide-react";
 import { worldCities } from "@/data/worldCities";
 
 interface CityData {
@@ -23,21 +20,27 @@ interface CityData {
 
 const MapView = () => {
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<mapboxgl.Map | null>(null);
-  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const map = useRef<L.Map | null>(null);
+  const markersRef = useRef<L.Marker[]>([]);
+  const layersRef = useRef<{
+    clouds?: L.TileLayer;
+    precipitation?: L.TileLayer;
+    temperature?: L.TileLayer;
+    aqi?: L.TileLayer;
+  }>({});
   const [loading, setLoading] = useState(true);
   const [citiesData, setCitiesData] = useState<CityData[]>([]);
-  const [heatmapEnabled, setHeatmapEnabled] = useState(false);
-  const [heatmapType, setHeatmapType] = useState<'temperature' | 'humidity' | 'aqi'>('aqi');
+  const [activeView, setActiveView] = useState<'heatmap' | 'cities'>('heatmap');
+  const [activeLayers, setActiveLayers] = useState<string[]>(['aqi']);
   const { toast } = useToast();
 
   const getAQIColor = (aqi: number) => {
-    if (aqi <= 50) return "#4ade80"; // Good - green
-    if (aqi <= 100) return "#fbbf24"; // Moderate - yellow
-    if (aqi <= 150) return "#fb923c"; // Unhealthy for sensitive - orange
-    if (aqi <= 200) return "#ef4444"; // Unhealthy - red
-    if (aqi <= 300) return "#9333ea"; // Very unhealthy - purple
-    return "#7f1d1d"; // Hazardous - maroon
+    if (aqi <= 50) return "#00e400"; // Good - green
+    if (aqi <= 100) return "#ffff00"; // Moderate - yellow
+    if (aqi <= 150) return "#ff7e00"; // Unhealthy for sensitive - orange
+    if (aqi <= 200) return "#ff0000"; // Unhealthy - red
+    if (aqi <= 300) return "#8f3f97"; // Very unhealthy - purple
+    return "#7e0023"; // Hazardous - maroon
   };
 
   const getAQILabel = (aqi: number) => {
@@ -47,143 +50,6 @@ const MapView = () => {
     if (aqi <= 200) return "Unhealthy";
     if (aqi <= 300) return "Very Unhealthy";
     return "Hazardous";
-  };
-
-  const createHeatmapLayer = (type: 'temperature' | 'humidity' | 'aqi') => {
-    if (!map.current) return;
-
-    // Remove existing heatmap layers if any
-    if (map.current.getLayer('heatmap-layer')) {
-      map.current.removeLayer('heatmap-layer');
-    }
-    if (map.current.getSource('heatmap-data')) {
-      map.current.removeSource('heatmap-data');
-    }
-
-    if (!heatmapEnabled) return;
-
-    // Prepare GeoJSON data
-    const features = citiesData
-      .filter(city => {
-        if (type === 'temperature') return city.temp !== undefined;
-        if (type === 'humidity') return city.humidity !== undefined;
-        if (type === 'aqi') return city.aqi !== undefined;
-        return false;
-      })
-      .map(city => ({
-        type: 'Feature' as const,
-        properties: {
-          value: type === 'temperature' ? city.temp : 
-                 type === 'humidity' ? city.humidity : 
-                 city.aqi,
-        },
-        geometry: {
-          type: 'Point' as const,
-          coordinates: [city.lon, city.lat],
-        },
-      }));
-
-    const geojson: GeoJSON.FeatureCollection = {
-      type: 'FeatureCollection',
-      features,
-    };
-
-    // Add source
-    map.current.addSource('heatmap-data', {
-      type: 'geojson',
-      data: geojson,
-    });
-
-    // Define color gradients based on type
-    let heatmapColor;
-    let maxIntensity;
-
-    if (type === 'temperature') {
-      heatmapColor = [
-        'interpolate',
-        ['linear'],
-        ['heatmap-density'],
-        0, 'rgba(33, 102, 172, 0)',
-        0.2, 'rgb(103, 169, 207)',
-        0.4, 'rgb(209, 229, 240)',
-        0.6, 'rgb(253, 219, 199)',
-        0.8, 'rgb(239, 138, 98)',
-        1, 'rgb(178, 24, 43)'
-      ];
-      maxIntensity = 50;
-    } else if (type === 'humidity') {
-      heatmapColor = [
-        'interpolate',
-        ['linear'],
-        ['heatmap-density'],
-        0, 'rgba(0, 0, 255, 0)',
-        0.2, 'rgb(135, 206, 250)',
-        0.4, 'rgb(70, 130, 180)',
-        0.6, 'rgb(65, 105, 225)',
-        0.8, 'rgb(0, 0, 139)',
-        1, 'rgb(25, 25, 112)'
-      ];
-      maxIntensity = 100;
-    } else {
-      heatmapColor = [
-        'interpolate',
-        ['linear'],
-        ['heatmap-density'],
-        0, 'rgba(76, 222, 128, 0)',
-        0.2, 'rgb(251, 191, 36)',
-        0.4, 'rgb(251, 146, 60)',
-        0.6, 'rgb(239, 68, 68)',
-        0.8, 'rgb(147, 51, 234)',
-        1, 'rgb(127, 29, 29)'
-      ];
-      maxIntensity = 300;
-    }
-
-    // Add heatmap layer
-    map.current.addLayer({
-      id: 'heatmap-layer',
-      type: 'heatmap',
-      source: 'heatmap-data',
-      maxzoom: 15,
-      paint: {
-        'heatmap-weight': [
-          'interpolate',
-          ['linear'],
-          ['get', 'value'],
-          0, 0,
-          maxIntensity, 1
-        ],
-        'heatmap-intensity': [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          0, 1,
-          15, 3
-        ],
-        'heatmap-color': heatmapColor,
-        'heatmap-radius': [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          0, 2,
-          15, 50
-        ],
-        'heatmap-opacity': [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          7, 0.8,
-          15, 0.6
-        ]
-      }
-    }, 'waterway-label');
-  };
-
-  const toggleMarkers = (show: boolean) => {
-    markersRef.current.forEach(marker => {
-      const element = marker.getElement();
-      element.style.display = show ? 'block' : 'none';
-    });
   };
 
   const fetchCityData = async (city: { name: string; lat: number; lon: number }) => {
@@ -213,105 +79,132 @@ const MapView = () => {
     }
   };
 
+  const toggleLayer = (layerType: string) => {
+    setActiveLayers(prev => {
+      if (prev.includes(layerType)) {
+        // Remove layer
+        if (layersRef.current[layerType as keyof typeof layersRef.current]) {
+          map.current?.removeLayer(layersRef.current[layerType as keyof typeof layersRef.current]!);
+        }
+        return prev.filter(l => l !== layerType);
+      } else {
+        // Add layer
+        if (layersRef.current[layerType as keyof typeof layersRef.current]) {
+          layersRef.current[layerType as keyof typeof layersRef.current]?.addTo(map.current!);
+        }
+        return [...prev, layerType];
+      }
+    });
+  };
+
+  const toggleView = (view: 'heatmap' | 'cities') => {
+    setActiveView(view);
+    if (view === 'cities') {
+      map.current?.setView([20, 0], 4);
+    } else {
+      map.current?.setView([20, 0], 2);
+    }
+  };
+
   useEffect(() => {
     const initMap = async () => {
       if (!mapContainer.current) return;
 
-      const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN;
-      if (!mapboxToken) {
+      const openWeatherKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
+      if (!openWeatherKey) {
         toast({
           title: "Error",
-          description: "Mapbox token not configured",
+          description: "OpenWeather API key not configured",
           variant: "destructive",
         });
         setLoading(false);
         return;
       }
 
-      mapboxgl.accessToken = mapboxToken;
-
       // Initialize map
-      map.current = new mapboxgl.Map({
-        container: mapContainer.current,
-        style: "mapbox://styles/mapbox/dark-v11",
-        center: [0, 20],
-        zoom: 2,
-        projection: "globe" as any,
-      });
+      map.current = L.map(mapContainer.current).setView([20, 0], 2);
 
-      // Add navigation controls
-      map.current.addControl(
-        new mapboxgl.NavigationControl({
-          visualizePitch: true,
-        }),
-        "top-right"
+      // Base layer
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map.current);
+
+      // Weather layers from OpenWeatherMap
+      layersRef.current.clouds = L.tileLayer(
+        `https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
+        { opacity: 0.6 }
       );
 
-      // Add atmosphere
-      map.current.on("style.load", () => {
-        map.current?.setFog({
-          color: "rgb(25, 25, 35)",
-          "high-color": "rgb(15, 15, 25)",
-          "horizon-blend": 0.1,
-        });
-      });
+      layersRef.current.precipitation = L.tileLayer(
+        `https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
+        { opacity: 0.6 }
+      );
 
-      // Fetch data for all cities
+      layersRef.current.temperature = L.tileLayer(
+        `https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
+        { opacity: 0.6 }
+      );
+
+      // AQI heatmap from AQICN
+      layersRef.current.aqi = L.tileLayer(
+        'https://tiles.aqicn.org/tiles/usepa-aqi/{z}/{x}/{y}.png',
+        {
+          attribution: '© <a href="https://aqicn.org">AQICN</a>',
+          opacity: 0.7
+        }
+      );
+
+      // Add initial AQI layer
+      layersRef.current.aqi.addTo(map.current);
+
+      // Fetch data for cities
       setLoading(true);
-      const majorCities = worldCities.slice(0, 50).map(c => ({ name: c.city, lat: c.lat, lon: c.lon })); // Get top 50 cities
+      const majorCities = worldCities.slice(0, 50).map(c => ({ name: c.city, lat: c.lat, lon: c.lon }));
       const citiesWithData = await Promise.all(
         majorCities.map((city) => fetchCityData(city))
       );
 
       setCitiesData(citiesWithData);
 
-      // Add markers
+      // Add markers for cities
       citiesWithData.forEach((city) => {
         if (!map.current || !city.aqi) return;
 
-        const el = document.createElement("div");
-        el.className = "marker";
-        el.style.width = "30px";
-        el.style.height = "30px";
-        el.style.borderRadius = "50%";
-        el.style.backgroundColor = getAQIColor(city.aqi);
-        el.style.border = "3px solid white";
-        el.style.cursor = "pointer";
-        el.style.boxShadow = `0 0 10px ${getAQIColor(city.aqi)}`;
-        el.style.transition = "transform 0.2s";
-
-        el.addEventListener("mouseenter", () => {
-          el.style.transform = "scale(1.2)";
+        const icon = L.divIcon({
+          className: 'custom-marker',
+          html: `<div style="
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: ${getAQIColor(city.aqi)};
+            border: 3px solid white;
+            box-shadow: 0 0 10px ${getAQIColor(city.aqi)};
+            transition: transform 0.2s;
+          "></div>`,
+          iconSize: [30, 30],
         });
 
-        el.addEventListener("mouseleave", () => {
-          el.style.transform = "scale(1)";
-        });
-
-        const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
-          <div style="padding: 8px; min-width: 200px;">
-            <h3 style="font-weight: bold; font-size: 16px; margin-bottom: 8px; color: #fff;">${city.name}</h3>
-            <div style="font-size: 14px; line-height: 1.6; color: #e5e7eb;">
-              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                <span style="font-weight: 600;">AQI:</span>
-                <span style="color: ${getAQIColor(city.aqi)}; font-weight: bold;">${city.aqi} - ${getAQILabel(city.aqi)}</span>
-              </div>
-              <div style="margin-bottom: 4px;">
-                <span style="font-weight: 600;">Temperature:</span> ${Math.round(city.temp!)}°C
-              </div>
-              <div style="margin-bottom: 4px;">
-                <span style="font-weight: 600;">Weather:</span> ${city.weather}
-              </div>
-              <div>
-                <span style="font-weight: 600;">Humidity:</span> ${city.humidity}%
+        const marker = L.marker([city.lat, city.lon], { icon })
+          .bindPopup(`
+            <div style="padding: 8px; min-width: 200px; color: #000;">
+              <h3 style="font-weight: bold; font-size: 16px; margin-bottom: 8px;">${city.name}</h3>
+              <div style="font-size: 14px; line-height: 1.6;">
+                <div style="margin-bottom: 4px;">
+                  <span style="font-weight: 600;">AQI:</span>
+                  <span style="color: ${getAQIColor(city.aqi)}; font-weight: bold;"> ${city.aqi} - ${getAQILabel(city.aqi)}</span>
+                </div>
+                <div style="margin-bottom: 4px;">
+                  <span style="font-weight: 600;">Temperature:</span> ${Math.round(city.temp!)}°C
+                </div>
+                <div style="margin-bottom: 4px;">
+                  <span style="font-weight: 600;">Weather:</span> ${city.weather}
+                </div>
+                <div>
+                  <span style="font-weight: 600;">Humidity:</span> ${city.humidity}%
+                </div>
               </div>
             </div>
-          </div>
-        `);
-
-        const marker = new mapboxgl.Marker(el)
-          .setLngLat([city.lon, city.lat])
-          .setPopup(popup)
+          `)
           .addTo(map.current);
 
         markersRef.current.push(marker);
@@ -329,21 +222,9 @@ const MapView = () => {
     };
   }, [toast]);
 
-  // Update heatmap when enabled, type, or data changes
-  useEffect(() => {
-    if (map.current && map.current.isStyleLoaded() && citiesData.length > 0) {
-      createHeatmapLayer(heatmapType);
-      toggleMarkers(!heatmapEnabled);
-    }
-  }, [heatmapEnabled, heatmapType, citiesData]);
-
   const flyToCity = (city: CityData) => {
     if (!map.current) return;
-    map.current.flyTo({
-      center: [city.lon, city.lat],
-      zoom: 10,
-      duration: 2000,
-    });
+    map.current.setView([city.lat, city.lon], 10);
   };
 
   return (
@@ -355,50 +236,71 @@ const MapView = () => {
             Global Weather & AQI Map
           </h1>
           <p className="text-muted-foreground">
-            Explore real-time air quality and weather conditions worldwide
+            Real-time air quality and weather conditions worldwide
           </p>
         </div>
 
-        {/* Heatmap Controls */}
+        {/* View Toggle */}
         <Card className="mb-4 p-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Layers className="h-5 w-5 text-primary" />
-              <Label htmlFor="heatmap-toggle" className="font-semibold">
-                Heatmap View
-              </Label>
-              <Switch
-                id="heatmap-toggle"
-                checked={heatmapEnabled}
-                onCheckedChange={setHeatmapEnabled}
-              />
-            </div>
-            
-            {heatmapEnabled && (
-              <div className="flex items-center gap-2">
-                <Label htmlFor="heatmap-type" className="text-sm">
-                  Data Type:
-                </Label>
-                <Select value={heatmapType} onValueChange={(value: any) => setHeatmapType(value)}>
-                  <SelectTrigger id="heatmap-type" className="w-[180px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="aqi">Air Quality (AQI)</SelectItem>
-                    <SelectItem value="temperature">Temperature</SelectItem>
-                    <SelectItem value="humidity">Humidity</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            
-            {heatmapEnabled && (
-              <p className="text-xs text-muted-foreground">
-                {heatmapType === 'aqi' && 'Visualizing pollution density across regions'}
-                {heatmapType === 'temperature' && 'Visualizing temperature distribution'}
-                {heatmapType === 'humidity' && 'Visualizing humidity levels'}
-              </p>
-            )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={activeView === 'heatmap' ? 'default' : 'outline'}
+              onClick={() => toggleView('heatmap')}
+              className="flex items-center gap-2"
+            >
+              <Layers className="h-4 w-4" />
+              Heatmap View
+            </Button>
+            <Button
+              variant={activeView === 'cities' ? 'default' : 'outline'}
+              onClick={() => toggleView('cities')}
+              className="flex items-center gap-2"
+            >
+              <MapPin className="h-4 w-4" />
+              Cities View
+            </Button>
+          </div>
+        </Card>
+
+        {/* Weather Layer Controls */}
+        <Card className="mb-4 p-4">
+          <h3 className="font-semibold mb-3 flex items-center gap-2">
+            <Layers className="h-5 w-5 text-primary" />
+            Weather Layers
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={activeLayers.includes('clouds') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('clouds')}
+              className="flex items-center gap-2"
+            >
+              <Cloud className="h-4 w-4" />
+              Clouds
+            </Button>
+            <Button
+              variant={activeLayers.includes('precipitation') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('precipitation')}
+              className="flex items-center gap-2"
+            >
+              <CloudRain className="h-4 w-4" />
+              Precipitation
+            </Button>
+            <Button
+              variant={activeLayers.includes('temperature') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('temperature')}
+              className="flex items-center gap-2"
+            >
+              <Thermometer className="h-4 w-4" />
+              Temperature
+            </Button>
+            <Button
+              variant={activeLayers.includes('aqi') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('aqi')}
+              className="flex items-center gap-2"
+            >
+              <Wind className="h-4 w-4" />
+              AQI Heatmap
+            </Button>
           </div>
         </Card>
 
@@ -464,56 +366,28 @@ const MapView = () => {
 
         {/* Legend */}
         <Card className="mt-4 p-4">
-          {!heatmapEnabled ? (
-            <>
-              <h3 className="font-semibold mb-3">Air Quality Index (AQI) Legend</h3>
-              <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
-                {[
-                  { label: "Good", range: "0-50", color: "#4ade80" },
-                  { label: "Moderate", range: "51-100", color: "#fbbf24" },
-                  { label: "Unhealthy for Sensitive", range: "101-150", color: "#fb923c" },
-                  { label: "Unhealthy", range: "151-200", color: "#ef4444" },
-                  { label: "Very Unhealthy", range: "201-300", color: "#9333ea" },
-                  { label: "Hazardous", range: "300+", color: "#7f1d1d" },
-                ].map((item) => (
-                  <div key={item.label} className="flex items-center gap-2">
-                    <div
-                      className="w-4 h-4 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <div className="text-xs">
-                      <div className="font-medium">{item.label}</div>
-                      <div className="text-muted-foreground">{item.range}</div>
-                    </div>
-                  </div>
-                ))}
+          <h3 className="font-semibold mb-3">Air Quality Index (AQI) Legend</h3>
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+            {[
+              { label: "Good", range: "0-50", color: "#00e400" },
+              { label: "Moderate", range: "51-100", color: "#ffff00" },
+              { label: "Unhealthy for Sensitive", range: "101-150", color: "#ff7e00" },
+              { label: "Unhealthy", range: "151-200", color: "#ff0000" },
+              { label: "Very Unhealthy", range: "201-300", color: "#8f3f97" },
+              { label: "Hazardous", range: "300+", color: "#7e0023" },
+            ].map((item) => (
+              <div key={item.label} className="flex items-center gap-2">
+                <div
+                  className="w-4 h-4 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: item.color }}
+                />
+                <div className="text-xs">
+                  <div className="font-medium">{item.label}</div>
+                  <div className="text-muted-foreground">{item.range}</div>
+                </div>
               </div>
-            </>
-          ) : (
-            <>
-              <h3 className="font-semibold mb-3">
-                {heatmapType === 'aqi' && 'Air Quality Heatmap Scale'}
-                {heatmapType === 'temperature' && 'Temperature Heatmap Scale'}
-                {heatmapType === 'humidity' && 'Humidity Heatmap Scale'}
-              </h3>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium">Low</span>
-                <div className="flex-1 h-6 rounded" style={{
-                  background: heatmapType === 'aqi' 
-                    ? 'linear-gradient(to right, rgba(76, 222, 128, 0.8), rgb(251, 191, 36), rgb(251, 146, 60), rgb(239, 68, 68), rgb(147, 51, 234), rgb(127, 29, 29))'
-                    : heatmapType === 'temperature'
-                    ? 'linear-gradient(to right, rgb(33, 102, 172), rgb(103, 169, 207), rgb(209, 229, 240), rgb(253, 219, 199), rgb(239, 138, 98), rgb(178, 24, 43))'
-                    : 'linear-gradient(to right, rgb(135, 206, 250), rgb(70, 130, 180), rgb(65, 105, 225), rgb(0, 0, 139), rgb(25, 25, 112))'
-                }} />
-                <span className="text-xs font-medium">High</span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                {heatmapType === 'aqi' && 'Higher density indicates worse air quality'}
-                {heatmapType === 'temperature' && 'Red areas are warmer, blue areas are cooler'}
-                {heatmapType === 'humidity' && 'Darker blue indicates higher humidity levels'}
-              </p>
-            </>
-          )}
+            ))}
+          </div>
         </Card>
       </div>
     </div>
