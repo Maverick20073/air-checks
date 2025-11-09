@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "leaflet.markercluster/dist/MarkerCluster.css";
+import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+import "leaflet.markercluster";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
@@ -22,6 +25,7 @@ const MapView = () => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markersRef = useRef<L.Marker[]>([]);
+  const markerClusterGroup = useRef<L.MarkerClusterGroup | null>(null);
   const layersRef = useRef<{
     clouds?: L.TileLayer;
     precipitation?: L.TileLayer;
@@ -157,6 +161,39 @@ const MapView = () => {
       // Add initial AQI layer
       layersRef.current.aqi.addTo(map.current);
 
+      // Initialize marker cluster group
+      markerClusterGroup.current = L.markerClusterGroup({
+        maxClusterRadius: 80,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        zoomToBoundsOnClick: true,
+        iconCreateFunction: function(cluster) {
+          const count = cluster.getChildCount();
+          let size = 'small';
+          if (count > 20) size = 'large';
+          else if (count > 10) size = 'medium';
+          
+          return L.divIcon({
+            html: `<div style="
+              width: 40px;
+              height: 40px;
+              border-radius: 50%;
+              background-color: rgba(59, 130, 246, 0.8);
+              border: 3px solid white;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-weight: bold;
+              font-size: 14px;
+              color: white;
+              box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            ">${count}</div>`,
+            className: 'marker-cluster',
+            iconSize: L.point(40, 40)
+          });
+        }
+      });
+
       // Fetch data for cities
       setLoading(true);
       const majorCities = worldCities.slice(0, 50).map(c => ({ name: c.city, lat: c.lat, lon: c.lon }));
@@ -204,11 +241,16 @@ const MapView = () => {
                 </div>
               </div>
             </div>
-          `)
-          .addTo(map.current);
+          `);
 
+        markerClusterGroup.current?.addLayer(marker);
         markersRef.current.push(marker);
       });
+
+      // Add cluster group to map
+      if (markerClusterGroup.current) {
+        map.current.addLayer(markerClusterGroup.current);
+      }
 
       setLoading(false);
     };
@@ -216,6 +258,9 @@ const MapView = () => {
     initMap();
 
     return () => {
+      if (markerClusterGroup.current) {
+        markerClusterGroup.current.clearLayers();
+      }
       markersRef.current.forEach((marker) => marker.remove());
       markersRef.current = [];
       map.current?.remove();
