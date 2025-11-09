@@ -6,10 +6,12 @@ import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import "leaflet.markercluster";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useTheme } from "next-themes";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, MapPin, Wind, Cloud, CloudRain, Thermometer, Layers, Search } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, MapPin, Wind, Cloud, CloudRain, Thermometer, Layers, Search, Moon, Sun, Monitor } from "lucide-react";
 import { worldCities } from "@/data/worldCities";
 
 interface CityData {
@@ -41,6 +43,18 @@ const MapView = () => {
   const [filteredCities, setFilteredCities] = useState<typeof worldCities>([]);
   const [showAutocomplete, setShowAutocomplete] = useState(false);
   const { toast } = useToast();
+  const { theme, setTheme } = useTheme();
+
+  const getThemeIcon = () => {
+    switch (theme) {
+      case 'light':
+        return <Sun className="h-4 w-4" />;
+      case 'dark':
+        return <Moon className="h-4 w-4" />;
+      default:
+        return <Monitor className="h-4 w-4" />;
+    }
+  };
 
   const getAQIColor = (aqi: number) => {
     if (aqi <= 50) return "#00e400"; // Good - green
@@ -313,8 +327,39 @@ const MapView = () => {
               </p>
             </div>
             
-            {/* Search Box */}
-            <div className="relative w-full md:w-96">
+            <div className="flex items-center gap-4">
+              {/* Theme Toggle */}
+              <Select value={theme} onValueChange={setTheme}>
+                <SelectTrigger className="w-[140px]">
+                  <div className="flex items-center gap-2">
+                    {getThemeIcon()}
+                    <SelectValue placeholder="Theme" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="light">
+                    <div className="flex items-center gap-2">
+                      <Sun className="h-4 w-4" />
+                      Light
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="dark">
+                    <div className="flex items-center gap-2">
+                      <Moon className="h-4 w-4" />
+                      Dark
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="system">
+                    <div className="flex items-center gap-2">
+                      <Monitor className="h-4 w-4" />
+                      System
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              
+              {/* Search Box */}
+              <div className="relative w-full md:w-96">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -347,6 +392,7 @@ const MapView = () => {
                   </div>
                 </Card>
               )}
+              </div>
             </div>
           </div>
         </div>
