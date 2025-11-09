@@ -8,7 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, MapPin, Wind, Cloud, CloudRain, Thermometer, Layers } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Loader2, MapPin, Wind, Cloud, CloudRain, Thermometer, Layers, Search } from "lucide-react";
 import { worldCities } from "@/data/worldCities";
 
 interface CityData {
@@ -36,6 +37,9 @@ const MapView = () => {
   const [citiesData, setCitiesData] = useState<CityData[]>([]);
   const [activeView, setActiveView] = useState<'heatmap' | 'cities'>('heatmap');
   const [activeLayers, setActiveLayers] = useState<string[]>(['aqi']);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredCities, setFilteredCities] = useState<typeof worldCities>([]);
+  const [showAutocomplete, setShowAutocomplete] = useState(false);
   const { toast } = useToast();
 
   const getAQIColor = (aqi: number) => {
@@ -267,22 +271,84 @@ const MapView = () => {
     };
   }, [toast]);
 
-  const flyToCity = (city: CityData) => {
+  const flyToCity = (city: CityData | { lat: number; lon: number; city?: string; name?: string }) => {
     if (!map.current) return;
-    map.current.setView([city.lat, city.lon], 10);
+    map.current.flyTo([city.lat, city.lon], 10, {
+      duration: 1.5,
+      easeLinearity: 0.25
+    });
+    setShowAutocomplete(false);
+    setSearchQuery("");
+  };
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    if (query.length > 1) {
+      const filtered = worldCities
+        .filter(city => 
+          city.city.toLowerCase().includes(query.toLowerCase()) ||
+          city.country.toLowerCase().includes(query.toLowerCase())
+        )
+        .slice(0, 10);
+      setFilteredCities(filtered);
+      setShowAutocomplete(true);
+    } else {
+      setFilteredCities([]);
+      setShowAutocomplete(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-background p-4">
       <div className="container mx-auto max-w-7xl">
         <div className="mb-6">
-          <h1 className="text-3xl font-bold text-foreground mb-2 flex items-center gap-2">
-            <MapPin className="h-8 w-8 text-primary" />
-            Global Weather & AQI Map
-          </h1>
-          <p className="text-muted-foreground">
-            Real-time air quality and weather conditions worldwide
-          </p>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-foreground mb-2 flex items-center gap-2">
+                <MapPin className="h-8 w-8 text-primary" />
+                Global Weather & AQI Map
+              </h1>
+              <p className="text-muted-foreground">
+                Real-time air quality and weather conditions worldwide
+              </p>
+            </div>
+            
+            {/* Search Box */}
+            <div className="relative w-full md:w-96">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Search for a city..."
+                  value={searchQuery}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  onFocus={() => searchQuery.length > 1 && setShowAutocomplete(true)}
+                  className="pl-10"
+                />
+              </div>
+              
+              {/* Autocomplete Dropdown */}
+              {showAutocomplete && filteredCities.length > 0 && (
+                <Card className="absolute top-full mt-2 w-full max-h-96 overflow-y-auto z-50 shadow-lg">
+                  <div className="p-2">
+                    {filteredCities.map((city, index) => (
+                      <button
+                        key={`${city.city}-${city.country}-${index}`}
+                        onClick={() => flyToCity(city)}
+                        className="w-full text-left px-3 py-2 hover:bg-accent rounded-md transition-colors flex items-center gap-2"
+                      >
+                        <MapPin className="h-4 w-4 text-primary flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium truncate">{city.city}</div>
+                          <div className="text-xs text-muted-foreground truncate">{city.country}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* View Toggle */}
