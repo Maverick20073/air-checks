@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Loader2, MapPin, Wind, Cloud, CloudRain, Thermometer, Layers, Search, Moon, Sun, Monitor } from "lucide-react";
 import { worldCities } from "@/data/worldCities";
 
@@ -421,19 +422,28 @@ const MapView = () => {
                 </SelectContent>
               </Select>
               
-              {/* Search Box */}
+              {/* Location Picker */}
               <div className="relative w-full md:w-96">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="text"
-                  placeholder="Search for a city..."
-                  value={searchQuery}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  onFocus={() => searchQuery.length > 1 && setShowAutocomplete(true)}
-                  className="pl-10"
-                />
-              </div>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        type="text"
+                        placeholder="Search for a city..."
+                        value={searchQuery}
+                        onChange={(e) => handleSearch(e.target.value)}
+                        onFocus={() => searchQuery.length > 1 && setShowAutocomplete(true)}
+                        className="pl-10"
+                      />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Pick any place worldwide—dashboard updates in real-time.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               
               {/* Autocomplete Dropdown */}
               {showAutocomplete && filteredCities.length > 0 && (
