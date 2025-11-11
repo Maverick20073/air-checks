@@ -33,6 +33,11 @@ const MapView = () => {
     clouds?: L.TileLayer;
     precipitation?: L.TileLayer;
     temperature?: L.TileLayer;
+    wind?: L.TileLayer;
+    pm25?: L.TileLayer;
+    no2?: L.TileLayer;
+    so2?: L.TileLayer;
+    ozone?: L.TileLayer;
     aqi?: L.TileLayer;
   }>({});
   const [loading, setLoading] = useState(true);
@@ -42,6 +47,15 @@ const MapView = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredCities, setFilteredCities] = useState<typeof worldCities>([]);
   const [showAutocomplete, setShowAutocomplete] = useState(false);
+  const [clickedLocationData, setClickedLocationData] = useState<{
+    aqi?: number;
+    aqiComponents?: any;
+    temp?: number;
+    weather?: string;
+    humidity?: number;
+    lat?: number;
+    lon?: number;
+  } | null>(null);
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
 
@@ -167,6 +181,31 @@ const MapView = () => {
         { opacity: 0.6 }
       );
 
+      layersRef.current.wind = L.tileLayer(
+        `https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
+        { opacity: 0.5 }
+      );
+
+      layersRef.current.pm25 = L.tileLayer(
+        `https://tile.openweathermap.org/map/pm2_5/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
+        { opacity: 0.7 }
+      );
+
+      layersRef.current.no2 = L.tileLayer(
+        `https://tile.openweathermap.org/map/no2/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
+        { opacity: 0.7 }
+      );
+
+      layersRef.current.so2 = L.tileLayer(
+        `https://tile.openweathermap.org/map/so2/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
+        { opacity: 0.7 }
+      );
+
+      layersRef.current.ozone = L.tileLayer(
+        `https://tile.openweathermap.org/map/o3/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
+        { opacity: 0.7 }
+      );
+
       // AQI heatmap from AQICN
       layersRef.current.aqi = L.tileLayer(
         'https://tiles.aqicn.org/tiles/usepa-aqi/{z}/{x}/{y}.png',
@@ -178,6 +217,30 @@ const MapView = () => {
 
       // Add initial AQI layer
       layersRef.current.aqi.addTo(map.current);
+
+      // Add map click handler
+      map.current.on('click', async (e: L.LeafletMouseEvent) => {
+        const { lat, lng } = e.latlng;
+        try {
+          const { data, error } = await supabase.functions.invoke("get-aqi", {
+            body: { lat, lon: lng },
+          });
+
+          if (!error && data) {
+            setClickedLocationData({
+              aqi: typeof data.aqi === 'number' ? data.aqi : 0,
+              aqiComponents: data.aqiComponents,
+              temp: data.weather?.temp || 0,
+              weather: data.weather?.description || "N/A",
+              humidity: data.weather?.humidity || 0,
+              lat,
+              lon: lng,
+            });
+          }
+        } catch (error) {
+          console.error('Error fetching location data:', error);
+        }
+      });
 
       // Initialize marker cluster group
       markerClusterGroup.current = L.markerClusterGroup({
@@ -423,43 +486,131 @@ const MapView = () => {
         <Card className="mb-4 p-4">
           <h3 className="font-semibold mb-3 flex items-center gap-2">
             <Layers className="h-5 w-5 text-primary" />
-            Weather Layers
+            Weather & Pollution Layers
           </h3>
           <div className="flex flex-wrap gap-2">
             <Button
               variant={activeLayers.includes('clouds') ? 'default' : 'outline'}
               onClick={() => toggleLayer('clouds')}
-              className="flex items-center gap-2"
+              size="sm"
             >
-              <Cloud className="h-4 w-4" />
+              <Cloud className="h-4 w-4 mr-1" />
               Clouds
             </Button>
             <Button
               variant={activeLayers.includes('precipitation') ? 'default' : 'outline'}
               onClick={() => toggleLayer('precipitation')}
-              className="flex items-center gap-2"
+              size="sm"
             >
-              <CloudRain className="h-4 w-4" />
+              <CloudRain className="h-4 w-4 mr-1" />
               Precipitation
             </Button>
             <Button
               variant={activeLayers.includes('temperature') ? 'default' : 'outline'}
               onClick={() => toggleLayer('temperature')}
-              className="flex items-center gap-2"
+              size="sm"
             >
-              <Thermometer className="h-4 w-4" />
+              <Thermometer className="h-4 w-4 mr-1" />
               Temperature
+            </Button>
+            <Button
+              variant={activeLayers.includes('wind') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('wind')}
+              size="sm"
+            >
+              <Wind className="h-4 w-4 mr-1" />
+              Wind
+            </Button>
+            <Button
+              variant={activeLayers.includes('pm25') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('pm25')}
+              size="sm"
+            >
+              PM2.5
+            </Button>
+            <Button
+              variant={activeLayers.includes('no2') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('no2')}
+              size="sm"
+            >
+              NO₂
+            </Button>
+            <Button
+              variant={activeLayers.includes('so2') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('so2')}
+              size="sm"
+            >
+              SO₂
+            </Button>
+            <Button
+              variant={activeLayers.includes('ozone') ? 'default' : 'outline'}
+              onClick={() => toggleLayer('ozone')}
+              size="sm"
+            >
+              O₃
             </Button>
             <Button
               variant={activeLayers.includes('aqi') ? 'default' : 'outline'}
               onClick={() => toggleLayer('aqi')}
-              className="flex items-center gap-2"
+              size="sm"
             >
-              <Wind className="h-4 w-4" />
-              AQI Heatmap
+              AQI
             </Button>
           </div>
         </Card>
+
+        {/* Clicked Location Info */}
+        {clickedLocationData && (
+          <Card className="mb-4 p-4 bg-accent/5">
+            <h3 className="font-semibold mb-3">Location Data</h3>
+            <div className="space-y-2 text-sm">
+              <div>
+                <span className="font-medium">Coordinates:</span>{' '}
+                {clickedLocationData.lat?.toFixed(4)}, {clickedLocationData.lon?.toFixed(4)}
+              </div>
+              <div>
+                <span className="font-medium">AQI:</span>{' '}
+                <span style={{ color: getAQIColor(clickedLocationData.aqi || 0), fontWeight: 'bold' }}>
+                  {clickedLocationData.aqi} - {getAQILabel(clickedLocationData.aqi || 0)}
+                </span>
+              </div>
+              {clickedLocationData.aqiComponents && (
+                <div className="text-xs space-y-1 mt-2">
+                  <div className="font-medium">Air Pollutants:</div>
+                  {clickedLocationData.aqiComponents.pm2_5 && (
+                    <div>PM2.5: {clickedLocationData.aqiComponents.pm2_5.toFixed(2)} μg/m³</div>
+                  )}
+                  {clickedLocationData.aqiComponents.pm10 && (
+                    <div>PM10: {clickedLocationData.aqiComponents.pm10.toFixed(2)} μg/m³</div>
+                  )}
+                  {clickedLocationData.aqiComponents.no2 && (
+                    <div>NO₂: {clickedLocationData.aqiComponents.no2.toFixed(2)} μg/m³</div>
+                  )}
+                  {clickedLocationData.aqiComponents.o3 && (
+                    <div>O₃: {clickedLocationData.aqiComponents.o3.toFixed(2)} μg/m³</div>
+                  )}
+                  {clickedLocationData.aqiComponents.so2 && (
+                    <div>SO₂: {clickedLocationData.aqiComponents.so2.toFixed(2)} μg/m³</div>
+                  )}
+                </div>
+              )}
+              <div>
+                <span className="font-medium">Temperature:</span> {clickedLocationData.temp?.toFixed(1)}°C
+              </div>
+              <div>
+                <span className="font-medium">Weather:</span> {clickedLocationData.weather}
+              </div>
+              <div>
+                <span className="font-medium">Humidity:</span> {clickedLocationData.humidity}%
+              </div>
+              <div className="mt-3 pt-3 border-t text-muted-foreground">
+                {clickedLocationData.aqi && clickedLocationData.aqi <= 50 && "✓ Good air quality. Outdoor activity is safe."}
+                {clickedLocationData.aqi && clickedLocationData.aqi > 50 && clickedLocationData.aqi <= 100 && "⚠ Moderate. Sensitive groups should limit prolonged outdoor activity."}
+                {clickedLocationData.aqi && clickedLocationData.aqi > 100 && "⚠ Unhealthy. Limit outdoor exertion."}
+              </div>
+            </div>
+          </Card>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
           {/* Sidebar with city list */}
