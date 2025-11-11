@@ -571,8 +571,11 @@ const MapView = () => {
 
         {/* Clicked Location Info */}
         {clickedLocationData && (
-          <Card className="mb-4 p-4 bg-accent/5">
-            <h3 className="font-semibold mb-3">Location Data</h3>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Card className="mb-4 p-4 bg-accent/5 cursor-help">
+                  <h3 className="font-semibold mb-3">Location Data</h3>
             <div className="space-y-2 text-sm">
               <div>
                 <span className="font-medium">Coordinates:</span>{' '}
@@ -620,6 +623,12 @@ const MapView = () => {
               </div>
             </div>
           </Card>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>AQI values update automatically. Tap for detailed pollutant breakdowns.</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
