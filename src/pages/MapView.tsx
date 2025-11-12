@@ -607,15 +607,26 @@ const MapView = () => {
                   )}
                 </div>
               )}
-              <div>
-                <span className="font-medium">Temperature:</span> {clickedLocationData.temp?.toFixed(1)}°C
-              </div>
-              <div>
-                <span className="font-medium">Weather:</span> {clickedLocationData.weather}
-              </div>
-              <div>
-                <span className="font-medium">Humidity:</span> {clickedLocationData.humidity}%
-              </div>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="cursor-help">
+                      <div>
+                        <span className="font-medium">Temperature:</span> {clickedLocationData.temp?.toFixed(1)}°C
+                      </div>
+                      <div>
+                        <span className="font-medium">Weather:</span> {clickedLocationData.weather}
+                      </div>
+                      <div>
+                        <span className="font-medium">Humidity:</span> {clickedLocationData.humidity}%
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Includes temperature, humidity, wind, and visibility—perfect for daily planning.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <div className="mt-3 pt-3 border-t text-muted-foreground">
                 {clickedLocationData.aqi && clickedLocationData.aqi <= 50 && "✓ Good air quality. Outdoor activity is safe."}
                 {clickedLocationData.aqi && clickedLocationData.aqi > 50 && clickedLocationData.aqi <= 100 && "⚠ Moderate. Sensitive groups should limit prolonged outdoor activity."}
