@@ -55,11 +55,10 @@ Please provide a clear, professional analysis with health recommendations based 
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-2.0-flash-lite',
+        model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'user', content: contextMessage }
         ],
-        temperature: 0.5,
         max_tokens: 1000
       }),
     });
