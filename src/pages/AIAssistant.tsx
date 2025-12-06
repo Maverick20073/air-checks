@@ -475,11 +475,21 @@ const AIAssistant = () => {
                   </div>
                 ))}
                 {isThinking && (
-                  <div className="flex justify-start">
-                    <div className="max-w-[85%] md:max-w-[75%] rounded-2xl px-4 py-3 bg-muted">
-                      <div className="flex items-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span className="text-sm text-muted-foreground">Thinking...</span>
+                  <div className="flex justify-start animate-fade-in">
+                    <div className="max-w-[85%] md:max-w-[75%] rounded-2xl px-5 py-4 bg-muted">
+                      <div className="flex items-center gap-1.5">
+                        <span 
+                          className="w-2 h-2 rounded-full bg-primary/70 animate-bounce" 
+                          style={{ animationDelay: '0ms', animationDuration: '600ms' }}
+                        />
+                        <span 
+                          className="w-2 h-2 rounded-full bg-primary/70 animate-bounce" 
+                          style={{ animationDelay: '150ms', animationDuration: '600ms' }}
+                        />
+                        <span 
+                          className="w-2 h-2 rounded-full bg-primary/70 animate-bounce" 
+                          style={{ animationDelay: '300ms', animationDuration: '600ms' }}
+                        />
                       </div>
                     </div>
                   </div>
