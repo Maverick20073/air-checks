@@ -6,6 +6,152 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Extract location from user message
+function extractLocation(message: string): { city?: string; country?: string; state?: string } | null {
+  const lowerMessage = message.toLowerCase();
+  
+  // Common patterns for location queries
+  const patterns = [
+    /(?:weather|air quality|aqi|temperature|pollution|forecast|conditions?)\s+(?:in|for|at|of)\s+([a-zA-Z\s,]+?)(?:\?|$|\.|\!)/i,
+    /(?:in|for|at)\s+([a-zA-Z\s,]+?)(?:\s+(?:weather|air quality|aqi|temperature|pollution|forecast|conditions?))/i,
+    /(?:how(?:'s| is))\s+(?:the\s+)?(?:weather|air|aqi)\s+(?:in|at)\s+([a-zA-Z\s,]+?)(?:\?|$|\.|\!)/i,
+    /(?:what(?:'s| is))\s+(?:the\s+)?(?:weather|air quality|aqi|temperature)\s+(?:in|at|like in)\s+([a-zA-Z\s,]+?)(?:\?|$|\.|\!)/i,
+    /([a-zA-Z\s,]+?)\s+(?:weather|air quality|aqi|forecast)/i,
+  ];
+  
+  for (const pattern of patterns) {
+    const match = message.match(pattern);
+    if (match && match[1]) {
+      const locationParts = match[1].trim().split(/,\s*/);
+      if (locationParts.length >= 2) {
+        return { 
+          city: locationParts[0].trim(), 
+          state: locationParts.length > 2 ? locationParts[1].trim() : undefined,
+          country: locationParts[locationParts.length - 1].trim() 
+        };
+      }
+      return { city: locationParts[0].trim() };
+    }
+  }
+  
+  return null;
+}
+
+// Check if message is asking about weather/AQI
+function isWeatherOrAQIQuery(message: string): boolean {
+  const keywords = [
+    'weather', 'temperature', 'temp', 'forecast', 'rain', 'sunny', 'cloudy', 'snow',
+    'air quality', 'aqi', 'pollution', 'pm2.5', 'pm10', 'smog', 'ozone',
+    'humidity', 'wind', 'pressure', 'visibility', 'uv', 'heat index',
+    'breathe', 'outdoor', 'health', 'mask', 'allergies'
+  ];
+  
+  const lowerMessage = message.toLowerCase();
+  return keywords.some(keyword => lowerMessage.includes(keyword));
+}
+
+// Fetch weather data from OpenWeatherMap
+async function fetchWeatherData(city: string, apiKey: string) {
+  try {
+    // First get coordinates
+    const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(city)}&limit=1&appid=${apiKey}`;
+    console.log('Fetching geo data for:', city);
+    
+    const geoResponse = await fetch(geoUrl);
+    const geoData = await geoResponse.json();
+    
+    if (!geoData || geoData.length === 0) {
+      console.log('Location not found:', city);
+      return null;
+    }
+    
+    const { lat, lon, name, country, state } = geoData[0];
+    console.log(`Found location: ${name}, ${state || ''} ${country} at ${lat}, ${lon}`);
+    
+    // Fetch weather data
+    const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`;
+    const weatherResponse = await fetch(weatherUrl);
+    const weatherData = await weatherResponse.json();
+    
+    // Fetch AQI data
+    const aqiUrl = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${apiKey}`;
+    const aqiResponse = await fetch(aqiUrl);
+    const aqiData = await aqiResponse.json();
+    
+    // Fetch 5-day forecast
+    const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric&cnt=8`;
+    const forecastResponse = await fetch(forecastUrl);
+    const forecastData = await forecastResponse.json();
+    
+    return {
+      location: { name, country, state, lat, lon },
+      weather: weatherData,
+      aqi: aqiData,
+      forecast: forecastData
+    };
+  } catch (error) {
+    console.error('Error fetching weather data:', error);
+    return null;
+  }
+}
+
+// Get AQI description
+function getAQIDescription(aqi: number): { level: string; description: string; health: string } {
+  const levels = [
+    { level: 'Good', description: 'Air quality is satisfactory', health: 'Air quality is ideal for most activities.' },
+    { level: 'Fair', description: 'Air quality is acceptable', health: 'Sensitive individuals should limit prolonged outdoor exertion.' },
+    { level: 'Moderate', description: 'May cause issues for sensitive groups', health: 'People with respiratory issues should reduce outdoor activities.' },
+    { level: 'Poor', description: 'Health effects possible for everyone', health: 'Everyone should reduce prolonged outdoor exertion.' },
+    { level: 'Very Poor', description: 'Health alert: significant risk', health: 'Avoid outdoor activities. Stay indoors with air filtration.' }
+  ];
+  return levels[Math.min(aqi - 1, 4)] || levels[0];
+}
+
+// Format weather context for AI
+function formatWeatherContext(data: any): string {
+  const { location, weather, aqi, forecast } = data;
+  const aqiIndex = aqi?.list?.[0]?.main?.aqi || 'N/A';
+  const aqiInfo = typeof aqiIndex === 'number' ? getAQIDescription(aqiIndex) : null;
+  const components = aqi?.list?.[0]?.components || {};
+  
+  let context = `
+📍 LOCATION DATA FOR: ${location.name}${location.state ? `, ${location.state}` : ''}, ${location.country}
+Coordinates: ${location.lat.toFixed(4)}°N, ${location.lon.toFixed(4)}°E
+
+🌤️ CURRENT WEATHER:
+- Conditions: ${weather.weather?.[0]?.description || 'N/A'} (${weather.weather?.[0]?.main || 'N/A'})
+- Temperature: ${weather.main?.temp?.toFixed(1) || 'N/A'}°C (Feels like: ${weather.main?.feels_like?.toFixed(1) || 'N/A'}°C)
+- High/Low: ${weather.main?.temp_max?.toFixed(1) || 'N/A'}°C / ${weather.main?.temp_min?.toFixed(1) || 'N/A'}°C
+- Humidity: ${weather.main?.humidity || 'N/A'}%
+- Wind: ${weather.wind?.speed || 'N/A'} m/s (${((weather.wind?.speed || 0) * 3.6).toFixed(1)} km/h)
+- Pressure: ${weather.main?.pressure || 'N/A'} hPa
+- Visibility: ${weather.visibility ? (weather.visibility / 1000).toFixed(1) : 'N/A'} km
+- Clouds: ${weather.clouds?.all || 0}%
+
+🌬️ AIR QUALITY INDEX (AQI): ${aqiIndex}${aqiInfo ? ` - ${aqiInfo.level}` : ''}
+${aqiInfo ? `Status: ${aqiInfo.description}` : ''}
+${aqiInfo ? `Health Advisory: ${aqiInfo.health}` : ''}
+
+📊 POLLUTANT LEVELS:
+- PM2.5: ${components.pm2_5?.toFixed(1) || 'N/A'} µg/m³
+- PM10: ${components.pm10?.toFixed(1) || 'N/A'} µg/m³
+- Ozone (O₃): ${components.o3?.toFixed(1) || 'N/A'} µg/m³
+- Nitrogen Dioxide (NO₂): ${components.no2?.toFixed(1) || 'N/A'} µg/m³
+- Sulfur Dioxide (SO₂): ${components.so2?.toFixed(1) || 'N/A'} µg/m³
+- Carbon Monoxide (CO): ${components.co?.toFixed(1) || 'N/A'} µg/m³`;
+
+  // Add forecast if available
+  if (forecast?.list && forecast.list.length > 0) {
+    context += `\n\n📅 UPCOMING FORECAST:`;
+    forecast.list.slice(0, 4).forEach((item: any) => {
+      const time = new Date(item.dt * 1000).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      context += `\n- ${time}: ${item.main?.temp?.toFixed(1)}°C, ${item.weather?.[0]?.description}`;
+    });
+  }
+
+  return context;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -16,36 +162,92 @@ serve(async (req) => {
     console.log('Received message:', message, 'Browsing enabled:', browsing);
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    const OPENWEATHER_API_KEY = Deno.env.get('OPENWEATHER_API_KEY') || Deno.env.get('OPENWEATHERMAP_API_KEY');
+    
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    let systemPrompt = "You are a general knowledge assistant. Provide clear, accurate, and helpful responses.";
-    
-    // Perform web search if browsing is enabled
-    if (browsing) {
-      console.log('Performing web search for:', message);
-      const searchQuery = encodeURIComponent(message);
-      const searchResponse = await fetch(`https://api.duckduckgo.com/?q=${searchQuery}&format=json`);
-      const searchData = await searchResponse.json();
+    let weatherContext = '';
+    let systemPrompt = `You are an expert environmental and weather AI assistant. You provide accurate, helpful information about weather conditions, air quality, health recommendations, and environmental data for any location worldwide.
+
+When providing weather/AQI information:
+- Be conversational but informative
+- Include health recommendations based on conditions
+- Suggest appropriate activities or precautions
+- Use emojis to make responses visually appealing
+- If data is unavailable, explain why and offer alternatives`;
+
+    // Check if this is a weather/AQI query and try to extract location
+    if (isWeatherOrAQIQuery(message)) {
+      const location = extractLocation(message);
       
-      let webInfo = "No direct answer found on the web.";
-      if (searchData.AbstractText) {
-        webInfo = searchData.AbstractText;
-      } else if (searchData.RelatedTopics && searchData.RelatedTopics.length > 0) {
-        for (const topic of searchData.RelatedTopics) {
-          if (topic.Text) {
-            webInfo = topic.Text;
-            break;
+      if (location && location.city && OPENWEATHER_API_KEY) {
+        console.log('Detected weather query for location:', location);
+        
+        const searchCity = location.state 
+          ? `${location.city}, ${location.state}, ${location.country || ''}`
+          : location.country 
+            ? `${location.city}, ${location.country}`
+            : location.city;
+            
+        const weatherData = await fetchWeatherData(searchCity, OPENWEATHER_API_KEY);
+        
+        if (weatherData) {
+          weatherContext = formatWeatherContext(weatherData);
+          console.log('Weather data fetched successfully');
+          
+          systemPrompt = `You are an expert environmental and weather AI assistant. You have access to real-time weather and air quality data.
+
+REAL-TIME DATA:
+${weatherContext}
+
+INSTRUCTIONS:
+- Use the real-time data above to answer the user's question
+- Be conversational, friendly, and helpful
+- Include specific numbers and data from the provided information
+- Provide health recommendations based on current AQI levels
+- Suggest appropriate outdoor activities based on conditions
+- Use emojis to make your response engaging
+- If asked about forecasts, use the upcoming forecast data
+- Compare conditions to typical/comfortable ranges when relevant`;
+        }
+      } else if (!OPENWEATHER_API_KEY) {
+        console.log('OpenWeather API key not configured');
+      }
+    }
+
+    // Perform web search if browsing is enabled and no weather data
+    if (browsing && !weatherContext) {
+      console.log('Performing web search for:', message);
+      try {
+        const searchQuery = encodeURIComponent(message);
+        const searchResponse = await fetch(`https://api.duckduckgo.com/?q=${searchQuery}&format=json`);
+        const searchData = await searchResponse.json();
+        
+        let webInfo = "";
+        if (searchData.AbstractText) {
+          webInfo = searchData.AbstractText;
+        } else if (searchData.RelatedTopics && searchData.RelatedTopics.length > 0) {
+          const topics = searchData.RelatedTopics.slice(0, 3);
+          for (const topic of topics) {
+            if (topic.Text) {
+              webInfo += topic.Text + " ";
+            }
           }
         }
+        
+        if (webInfo) {
+          console.log('Web search result found');
+          systemPrompt += `\n\nADDITIONAL WEB CONTEXT:\n${webInfo.trim()}`;
+        }
+      } catch (searchError) {
+        console.error('Web search failed:', searchError);
       }
-      
-      console.log('Web search result:', webInfo);
-      systemPrompt = `You are a general knowledge assistant. Use the following web information if relevant: ${webInfo}`;
     }
 
     // Call Lovable AI
+    console.log('Calling Lovable AI gateway...');
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -58,6 +260,7 @@ serve(async (req) => {
           { role: 'system', content: systemPrompt },
           { role: 'user', content: message }
         ],
+        max_tokens: 2000
       }),
     });
 
