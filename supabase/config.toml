@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.weather-history]
 verify_jwt = false
+
+[functions.geocode-location]
+verify_jwt = false

@@ -1,0 +1,89 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { query } = await req.json();
+    
+    if (!query || typeof query !== 'string' || query.length < 2) {
+      return new Response(
+        JSON.stringify({ locations: [] }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Sanitize input - only allow letters, spaces, commas, and common punctuation
+    const sanitizedQuery = query.replace(/[^a-zA-Z\s,.''-]/g, '').slice(0, 100);
+    
+    const OPENWEATHER_API_KEY = Deno.env.get('OPENWEATHER_API_KEY') || Deno.env.get('OPENWEATHERMAP_API_KEY');
+    
+    if (!OPENWEATHER_API_KEY) {
+      console.error('OpenWeather API key not configured');
+      return new Response(
+        JSON.stringify({ error: 'Geocoding service not configured', locations: [] }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('Geocoding query:', sanitizedQuery);
+    
+    const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(sanitizedQuery)}&limit=5&appid=${OPENWEATHER_API_KEY}`;
+    
+    const response = await fetch(geoUrl);
+    
+    if (!response.ok) {
+      console.error('Geocoding API error:', response.status);
+      return new Response(
+        JSON.stringify({ locations: [] }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const data = await response.json();
+    
+    if (!Array.isArray(data)) {
+      return new Response(
+        JSON.stringify({ locations: [] }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Format and deduplicate locations
+    const seen = new Set<string>();
+    const locations = data
+      .filter((item: any) => {
+        const key = `${item.name}-${item.country}-${item.state || ''}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((item: any) => ({
+        name: item.name,
+        country: item.country,
+        state: item.state || undefined,
+        lat: item.lat,
+        lon: item.lon
+      }));
+
+    console.log(`Found ${locations.length} locations`);
+
+    return new Response(
+      JSON.stringify({ locations }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('Geocode error:', error);
+    return new Response(
+      JSON.stringify({ error: 'Geocoding failed', locations: [] }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
