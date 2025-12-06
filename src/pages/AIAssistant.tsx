@@ -6,8 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { X, Send, Sparkles, Loader2, MessageSquare, Plus, Trash2 } from "lucide-react";
+import { X, Send, Sparkles, Loader2, MessageSquare, Plus, Trash2, MapPin } from "lucide-react";
 import { useTheme } from "next-themes";
+import { LocationAutocomplete } from "@/components/LocationAutocomplete";
 
 interface Message {
   id: string;
@@ -428,7 +429,7 @@ const AIAssistant = () => {
         <ScrollArea className="flex-1 px-4 md:px-6">
           <div className="max-w-3xl mx-auto py-8 space-y-6">
             {messages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4">
+              <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6">
                 <div className="flex items-center justify-center w-20 h-20 rounded-full bg-primary/10">
                   <Sparkles className="w-10 h-10 text-primary" />
                 </div>
@@ -438,12 +439,29 @@ const AIAssistant = () => {
                     Ask me anything about air quality, weather, health recommendations, or get personalized insights.
                   </p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8 w-full max-w-2xl">
+                
+                {/* Location Search */}
+                <div className="w-full max-w-md space-y-2">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <MapPin className="w-4 h-4" />
+                    <span>Quick location search</span>
+                  </div>
+                  <LocationAutocomplete
+                    onSelect={(location) => {
+                      const query = `What's the weather and air quality in ${location.name}, ${location.country}?`;
+                      setInputValue(query);
+                    }}
+                    placeholder="Search any city, state, or country..."
+                    className="w-full"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 w-full max-w-2xl">
                   {[
-                    "What's the air quality like today?",
-                    "Give me health tips for poor air quality",
-                    "Explain the AQI scale",
-                    "How can I protect myself from pollution?"
+                    "What's the weather in New York?",
+                    "Air quality in Tokyo, Japan",
+                    "Health tips for high pollution days",
+                    "Compare weather: London vs Paris"
                   ].map((suggestion, i) => (
                     <Button
                       key={i}
