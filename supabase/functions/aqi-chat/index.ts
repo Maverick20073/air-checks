@@ -136,8 +136,8 @@ serve(async (req) => {
 
     if (type === "general") {
       const answer = detail === "short" 
-        ? "This assistant specialises in AQI and weather. Try "What is AQI?" or "AQI in Hyderabad now?"."
-        : "This assistant is focused on air quality and weather. Ask about AQI in a city, current weather, or explanations like "What is PM2.5?".";
+        ? 'This assistant specialises in AQI and weather. Try "What is AQI?" or "AQI in Hyderabad now?".'
+        : 'This assistant is focused on air quality and weather. Ask about AQI in a city, current weather, or explanations like "What is PM2.5?".';
       return new Response(
         JSON.stringify({ answer }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
