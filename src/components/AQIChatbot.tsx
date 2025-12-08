@@ -20,7 +20,6 @@ interface Message {
   id: number;
   text: string;
   sender: 'user' | 'bot';
-  sources?: string[];
 }
 
 const quickQuestions = [
@@ -29,105 +28,6 @@ const quickQuestions = [
   { label: 'PM2.5 health', query: 'Explain PM2.5 health effects' },
   { label: 'Delhi weather', query: 'Weather in Delhi now' },
 ];
-
-// Intent detection
-function detectIntent(question: string) {
-  const q = question.toLowerCase();
-  const wantsExplain = q.includes("what is") || q.includes("explain") || q.includes("meaning of");
-  const hasAQI = q.includes("aqi") || q.includes("air quality") || q.includes("pollution");
-  const hasWeather = q.includes("weather") || q.includes("temperature") || q.includes("wind") || q.includes("rain") || q.includes("humidity");
-  const hasPM = q.includes("pm2.5") || q.includes("pm10") || q.includes("particulate");
-
-  let type = "general";
-  if (wantsExplain && (hasAQI || hasPM)) type = "explain-aqi";
-  else if (hasAQI && hasWeather) type = "aqi-weather";
-  else if (hasAQI) type = "aqi";
-  else if (hasWeather) type = "weather";
-
-  const words = q.split(/\s+/).filter(Boolean).length;
-  let detail: 'short' | 'medium' | 'long' = "medium";
-  if (words <= 6) detail = "short";
-  else if (words <= 16) detail = "medium";
-  else detail = "long";
-
-  return { type, detail };
-}
-
-// Extract city from question
-function extractCity(originalQuestion: string): string {
-  const tokens = originalQuestion.trim().split(/\s+/);
-  for (let i = tokens.length - 1; i >= 0; i--) {
-    const t = tokens[i].replace(/[?.,]/g, "");
-    if (!t) continue;
-    if (t.includes(",")) return t;
-    if (t[0] === t[0].toUpperCase() && t.toLowerCase() !== t.toUpperCase() && t.length > 2) {
-      return t;
-    }
-  }
-  return "Hyderabad";
-}
-
-// Map OpenWeatherMap AQI to category
-function mapOWMAqiCategory(aqiNum: number): string {
-  switch (aqiNum) {
-    case 1: return "Good";
-    case 2: return "Fair";
-    case 3: return "Moderate";
-    case 4: return "Poor";
-    case 5: return "Very Poor";
-    default: return "Unknown";
-  }
-}
-
-// Format AQI answer based on detail level
-function formatAQIAnswer(detail: string, cityName: string, aqiNum: number, components: any): string {
-  const cat = mapOWMAqiCategory(aqiNum);
-  const pm25 = components.pm2_5?.toFixed(1);
-  const pm10 = components.pm10?.toFixed(1);
-  const o3 = components.o3?.toFixed(1);
-  const no2 = components.no2?.toFixed(1);
-  const co = components.co?.toFixed(1);
-
-  if (detail === "short") {
-    return `Current AQI in ${cityName} is ${aqiNum} (${cat}).`;
-  }
-
-  if (detail === "medium") {
-    return `In ${cityName}, the current air quality index is ${aqiNum} (${cat}).\nMain pollutants: PM2.5 ≈ ${pm25} µg/m³, PM10 ≈ ${pm10} µg/m³, O₃ ≈ ${o3} µg/m³.\nIf you feel irritation or breathing issues, reduce heavy outdoor activity and prefer a mask in traffic areas.`;
-  }
-
-  return `In ${cityName}, the current air quality index is ${aqiNum} (${cat}), meaning the air is ${cat.toLowerCase()} for most people.\nMeasured concentrations include roughly PM2.5 ${pm25} µg/m³ and PM10 ${pm10} µg/m³, along with gases like ozone (~${o3} µg/m³), nitrogen dioxide (~${no2} µg/m³), and carbon monoxide (~${co} µg/m³).\nFine particles (PM2.5) can reach deep into the lungs, so if you have asthma, heart or lung disease, or feel symptoms such as cough, wheeze, or chest tightness, limit long outdoor exertion and stay indoors when possible.`;
-}
-
-// Format Weather answer based on detail level
-function formatWeatherAnswer(detail: string, cityName: string, weatherData: any): string {
-  const temp = weatherData.main?.temp;
-  const feels = weatherData.main?.feels_like;
-  const hum = weatherData.main?.humidity;
-  const wind = weatherData.wind?.speed;
-  const cond = weatherData.weather?.[0]?.description;
-
-  if (detail === "short") {
-    return `Weather in ${cityName}: ${cond}, around ${temp}°C.`;
-  }
-
-  if (detail === "medium") {
-    return `Weather in ${cityName}: ${cond}, temperature about ${temp}°C (feels like ${feels}°C), humidity near ${hum}% and wind speed around ${wind} m/s.\nOverall it is suitable for normal outdoor activity unless combined with very poor air quality.`;
-  }
-
-  return `Current weather in ${cityName} is ${cond}, with a temperature of about ${temp}°C and a "feels like" value around ${feels}°C, indicating how the combination of temperature, humidity, and wind feels on your skin.\nRelative humidity is close to ${hum}%, and wind speed is around ${wind} m/s, which slightly affects comfort and dispersion of pollutants.\nFor outdoor plans, check both this weather and the AQI: comfortable weather with poor air quality can still stress your lungs, especially during long or heavy exertion.`;
-}
-
-// Format explanation for AQI
-function formatExplainAQI(detail: string): string {
-  if (detail === "short") {
-    return "AQI (Air Quality Index) is a single number that shows how polluted the air is and how risky it is for health.";
-  }
-  if (detail === "medium") {
-    return "AQI (Air Quality Index) converts pollution levels (like PM2.5, PM10, ozone, nitrogen dioxide, and others) into a scale from clean to hazardous.\nLow AQI means cleaner air and low health risk, while higher AQI indicates dirtier air and increasing risk, especially for children, the elderly, and people with heart or lung disease.";
-  }
-  return "AQI (Air Quality Index) is a standardized scale that translates measured air pollutants, such as fine particles (PM2.5), coarse particles (PM10), ozone, nitrogen dioxide, sulphur dioxide, and carbon monoxide, into a simple number and category like Good, Moderate, or Unhealthy.\nEach pollutant is first converted to a sub‑index using official breakpoints, and the highest of these becomes the overall AQI, which aligns with health guidance.\nThis allows people to quickly understand when air is clean enough for outdoor activities and when to reduce exposure, use masks, or stay indoors, especially for sensitive groups such as children, pregnant women, and people with asthma or heart problems.";
-}
 
 const AQIChatbot = () => {
   const { toast } = useToast();
@@ -161,78 +61,27 @@ const AQIChatbot = () => {
     }]);
   }, [language]);
 
-  const appendMessage = (text: string, sender: 'user' | 'bot', sources?: string[]) => {
+  const appendMessage = (text: string, sender: 'user' | 'bot') => {
     const newMessage: Message = {
       id: Date.now(),
       text,
-      sender,
-      sources
+      sender
     };
     setMessages(prev => [...prev, newMessage]);
   };
 
   const handleQuestion = async (question: string): Promise<string> => {
-    const { type, detail } = detectIntent(question);
-    
-    if (type === "general") {
-      if (detail === "short") {
-        return language === 'hi' 
-          ? "यह सहायक AQI और मौसम पर केंद्रित है। 'AQI क्या है?' या 'हैदराबाद में AQI' जैसे प्रश्न पूछें।"
-          : "This assistant is focused on AQI and weather. Try asking something like 'What is AQI?' or 'AQI in Hyderabad now'.";
-      }
-      return language === 'hi'
-        ? "यह सहायक वायु गुणवत्ता और मौसम प्रश्नों के लिए विशेषज्ञ है। आप किसी शहर में AQI, वर्तमान मौसम, या 'PM2.5 क्या है?' जैसे स्पष्टीकरण पूछ सकते हैं।"
-        : "This assistant is specialized for air quality and weather questions. You can ask about AQI in a city, current weather, or explanations like 'What is PM2.5?'.";
+    // Call the aqi-chat edge function
+    const { data, error } = await supabase.functions.invoke('aqi-chat', {
+      body: { question }
+    });
+
+    if (error) {
+      console.error('Error calling aqi-chat:', error);
+      throw error;
     }
 
-    if (type === "explain-aqi") {
-      return formatExplainAQI(detail);
-    }
-
-    const city = extractCity(question);
-    
-    try {
-      // Use geocode-location to get coordinates
-      const { data: geoData, error: geoError } = await supabase.functions.invoke('geocode-location', {
-        body: { query: city }
-      });
-
-      if (geoError || !geoData?.results?.length) {
-        throw new Error("City not found");
-      }
-
-      const { lat, lon, name: cityName } = geoData.results[0];
-
-      // Fetch environmental data
-      const { data, error } = await supabase.functions.invoke('fetch-environmental-data', {
-        body: { lat, lon, city: cityName, type }
-      });
-
-      if (error) throw error;
-
-      const { weather, aqi } = data;
-
-      if (type === "aqi" && aqi?.list?.[0]) {
-        const aqiNum = aqi.list[0].main.aqi;
-        const comps = aqi.list[0].components;
-        return formatAQIAnswer(detail, cityName || city, aqiNum, comps);
-      } else if (type === "weather" && weather) {
-        return formatWeatherAnswer(detail, cityName || city, weather);
-      } else if (type === "aqi-weather" && aqi?.list?.[0] && weather) {
-        const aqiNum = aqi.list[0].main.aqi;
-        const comps = aqi.list[0].components;
-        const part1 = formatAQIAnswer(detail, cityName || city, aqiNum, comps);
-        const part2 = formatWeatherAnswer(detail, cityName || city, weather);
-        return part1 + "\n\n" + part2;
-      }
-
-      throw new Error("Could not fetch data for this location");
-    } catch (err) {
-      console.error('Error fetching data:', err);
-      return language === 'hi'
-        ? `क्षमा करें, "${city}" के लिए डेटा प्राप्त करने में समस्या हुई। कृपया शहर का नाम सही लिखें और पुनः प्रयास करें।`
-        : `Sorry, I couldn't fetch data for "${city}". Please check the city name and try again.`;
-    }
+    return data?.answer || "Sorry, I couldn't process your question.";
   };
 
   const sendMessage = async (messageText?: string) => {
@@ -322,11 +171,6 @@ const AQIChatbot = () => {
                   : 'bg-muted text-foreground rounded-bl-sm'
               }`}>
                 {message.text}
-                {message.sources && message.sources.length > 0 && (
-                  <p className="text-xs mt-2 opacity-70 border-t pt-2">
-                    📚 {message.sources.join(', ')}
-                  </p>
-                )}
               </div>
             </div>
           ))}
