@@ -315,8 +315,12 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
                     className="w-full mb-2"
                     onClick={toggleTheme}
                   >
-                    {mounted && resolvedTheme === 'dark' ? <Sun className="h-4 w-4 mr-2" /> : <Moon className="h-4 w-4 mr-2" />}
-                    {mounted && resolvedTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                    {mounted ? (
+                      resolvedTheme === 'dark' ? <Sun className="h-4 w-4 mr-2" /> : <Moon className="h-4 w-4 mr-2" />
+                    ) : (
+                      <Moon className="h-4 w-4 mr-2" />
+                    )}
+                    {mounted ? (resolvedTheme === 'dark' ? 'Light Mode' : 'Dark Mode') : 'Dark Mode'}
                   </Button>
                   
                   {user ? (
@@ -343,14 +347,19 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             </SheetContent>
           </Sheet>
 
-          {/* Desktop Icons */}
+          {/* Desktop Theme Toggle */}
           <Button 
             variant="ghost" 
             size="icon" 
             className="hidden lg:flex"
             onClick={toggleTheme}
+            aria-label="Toggle theme"
           >
-            {mounted && resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {mounted ? (
+              resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
           </Button>
           
           <Button variant="ghost" size="icon" className="hidden lg:flex" asChild>
