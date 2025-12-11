@@ -1,9 +1,15 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
+
+export type ThemeMode = 'light' | 'dark' | 'system';
 
 export interface SettingsContextType {
   // Theme
   darkMode: boolean;
   setDarkMode: (value: boolean) => void;
+  themeMode: ThemeMode;
+  setThemeMode: (value: ThemeMode) => void;
+  resolvedTheme: string | undefined;
   
   // Notifications
   notifications: boolean;
@@ -77,7 +83,7 @@ const defaultSettings = {
 };
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [darkMode, setDarkModeState] = useState(defaultSettings.darkMode);
+  const { theme, setTheme, resolvedTheme } = useTheme();
   const [notifications, setNotificationsState] = useState(defaultSettings.notifications);
   const [updateFrequency, setUpdateFrequencyState] = useState(defaultSettings.updateFrequency);
   const [language, setLanguageState] = useState(defaultSettings.language);
@@ -89,13 +95,16 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationPermission, setLocationPermission] = useState<'granted' | 'denied' | 'prompt' | 'unknown'>('unknown');
 
+  // Derive darkMode from next-themes
+  const darkMode = resolvedTheme === 'dark';
+  const themeMode = (theme as ThemeMode) || 'system';
+
   // Load settings from localStorage on mount
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       try {
         const settings = JSON.parse(saved);
-        setDarkModeState(settings.darkMode ?? defaultSettings.darkMode);
         setNotificationsState(settings.notifications ?? defaultSettings.notifications);
         setUpdateFrequencyState(settings.updateFrequency ?? defaultSettings.updateFrequency);
         setLanguageState(settings.language ?? defaultSettings.language);
@@ -117,7 +126,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Save settings to localStorage when they change
   const saveSettings = () => {
     const settings = {
-      darkMode,
       notifications,
       updateFrequency,
       language,
@@ -130,7 +138,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   useEffect(saveSettings, [
-    darkMode,
     notifications,
     updateFrequency,
     language,
@@ -140,17 +147,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     aqiThresholds,
   ]);
 
-  // Apply dark mode to document
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [darkMode]);
-
+  // Sync darkMode toggle with next-themes
   const setDarkMode = (value: boolean) => {
-    setDarkModeState(value);
+    setTheme(value ? 'dark' : 'light');
+  };
+
+  const setThemeMode = (value: ThemeMode) => {
+    setTheme(value);
   };
 
   const setNotifications = (value: boolean) => {
@@ -324,7 +327,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const resetToDefaults = () => {
-    setDarkModeState(defaultSettings.darkMode);
+    setTheme('system');
     setNotificationsState(defaultSettings.notifications);
     setUpdateFrequencyState(defaultSettings.updateFrequency);
     setLanguageState(defaultSettings.language);
@@ -339,6 +342,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const value: SettingsContextType = {
     darkMode,
     setDarkMode,
+    themeMode,
+    setThemeMode,
+    resolvedTheme,
     notifications,
     setNotifications,
     notificationPermission,

@@ -3,16 +3,16 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Bell, Globe, Palette, Shield, User, Zap, Moon, Sun, Download, Trash2, MapPin, Settings as SettingsIcon, ArrowLeft, Home } from "lucide-react";
+import { Bell, Globe, Palette, User, Zap, Moon, Sun, Download, Trash2, MapPin, Settings as SettingsIcon, ArrowLeft, Home, Monitor, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useSettings } from "@/contexts/SettingsContext";
+import { useSettings, ThemeMode } from "@/contexts/SettingsContext";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
+import { cn } from "@/lib/utils";
 
 const Settings = () => {
   const { toast } = useToast();
@@ -21,6 +21,8 @@ const Settings = () => {
   const {
     darkMode,
     setDarkMode,
+    themeMode,
+    setThemeMode,
     notifications,
     setNotifications,
     notificationPermission,
@@ -263,19 +265,108 @@ const Settings = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-medium flex items-center gap-2">
-                  {darkMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                  {t('darkMode')}
-                </h4>
-                <p className="text-sm text-muted-foreground">{t('darkModeDesc')}</p>
+            {/* iOS-style Theme Cards */}
+            <div className="space-y-3">
+              <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">Appearance</h4>
+              <div className="grid grid-cols-3 gap-3">
+                {/* Light Theme Card */}
+                <button
+                  onClick={() => setThemeMode('light')}
+                  className={cn(
+                    "group flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all",
+                    themeMode === 'light' 
+                      ? "border-primary bg-primary/5" 
+                      : "border-border hover:border-primary/50"
+                  )}
+                >
+                  <div className="w-full aspect-[3/4] rounded-lg overflow-hidden border border-border shadow-sm bg-white">
+                    <div className="h-3 bg-gray-100 border-b border-gray-200" />
+                    <div className="p-1.5 space-y-1">
+                      <div className="h-2 bg-gray-200 rounded w-3/4" />
+                      <div className="h-1.5 bg-gray-100 rounded w-full" />
+                      <div className="h-1.5 bg-gray-100 rounded w-2/3" />
+                    </div>
+                  </div>
+                  <span className="text-sm font-medium">Light</span>
+                  <div className={cn(
+                    "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
+                    themeMode === 'light' 
+                      ? "border-primary bg-primary text-primary-foreground" 
+                      : "border-muted-foreground"
+                  )}>
+                    {themeMode === 'light' && <Check className="w-3 h-3" />}
+                  </div>
+                </button>
+
+                {/* Dark Theme Card */}
+                <button
+                  onClick={() => setThemeMode('dark')}
+                  className={cn(
+                    "group flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all",
+                    themeMode === 'dark' 
+                      ? "border-primary bg-primary/5" 
+                      : "border-border hover:border-primary/50"
+                  )}
+                >
+                  <div className="w-full aspect-[3/4] rounded-lg overflow-hidden border border-border shadow-sm bg-slate-900">
+                    <div className="h-3 bg-slate-800 border-b border-slate-700" />
+                    <div className="p-1.5 space-y-1">
+                      <div className="h-2 bg-slate-700 rounded w-3/4" />
+                      <div className="h-1.5 bg-slate-800 rounded w-full" />
+                      <div className="h-1.5 bg-slate-800 rounded w-2/3" />
+                    </div>
+                  </div>
+                  <span className="text-sm font-medium">Dark</span>
+                  <div className={cn(
+                    "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
+                    themeMode === 'dark' 
+                      ? "border-primary bg-primary text-primary-foreground" 
+                      : "border-muted-foreground"
+                  )}>
+                    {themeMode === 'dark' && <Check className="w-3 h-3" />}
+                  </div>
+                </button>
+
+                {/* System Theme Card */}
+                <button
+                  onClick={() => setThemeMode('system')}
+                  className={cn(
+                    "group flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all",
+                    themeMode === 'system' 
+                      ? "border-primary bg-primary/5" 
+                      : "border-border hover:border-primary/50"
+                  )}
+                >
+                  <div className="w-full aspect-[3/4] rounded-lg overflow-hidden border border-border shadow-sm flex">
+                    <div className="flex-1 bg-white">
+                      <div className="h-3 bg-gray-100 border-b border-gray-200" />
+                      <div className="p-1 space-y-0.5">
+                        <div className="h-1.5 bg-gray-200 rounded w-3/4" />
+                        <div className="h-1 bg-gray-100 rounded w-full" />
+                      </div>
+                    </div>
+                    <div className="flex-1 bg-slate-900">
+                      <div className="h-3 bg-slate-800 border-b border-slate-700" />
+                      <div className="p-1 space-y-0.5">
+                        <div className="h-1.5 bg-slate-700 rounded w-3/4" />
+                        <div className="h-1 bg-slate-800 rounded w-full" />
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-sm font-medium">System</span>
+                  <div className={cn(
+                    "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
+                    themeMode === 'system' 
+                      ? "border-primary bg-primary text-primary-foreground" 
+                      : "border-muted-foreground"
+                  )}>
+                    {themeMode === 'system' && <Check className="w-3 h-3" />}
+                  </div>
+                </button>
               </div>
-              <Switch 
-                checked={darkMode} 
-                onCheckedChange={setDarkMode}
-              />
             </div>
+
+            <Separator />
 
             <div className="space-y-3">
               <h4 className="font-medium">{t('units')}</h4>
