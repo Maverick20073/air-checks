@@ -59,22 +59,27 @@ export function SmartWeatherWidget() {
 
       if (fnError) throw fnError;
 
+      // Parse weather data from raw OpenWeatherMap response
       if (data?.weather) {
+        const w = data.weather;
         setWeather({
-          city: data.weather.name || "Unknown",
-          country: data.weather.country || "",
-          description: data.weather.condition || "",
-          temp: Math.round(data.weather.temperature || 0),
-          humidity: data.weather.humidity || 0,
-          pressure: data.weather.pressure || 0,
-          wind: data.weather.wind_speed || 0
+          city: w.name || "Unknown",
+          country: w.sys?.country || "",
+          description: w.weather?.[0]?.description || "",
+          temp: Math.round(w.main?.temp || 0),
+          humidity: w.main?.humidity || 0,
+          pressure: w.main?.pressure || 0,
+          wind: w.wind?.speed || 0
         });
       }
 
-      if (data?.aqi !== undefined) {
+      // Parse AQI from raw OpenWeatherMap air_pollution response
+      // Structure is: { coord: {...}, list: [{ main: { aqi: 1-5 }, components: {...} }] }
+      if (data?.aqi?.list?.[0]?.main?.aqi !== undefined) {
+        const aqiValue = data.aqi.list[0].main.aqi;
         setAqi({
-          aqi: data.aqi,
-          level: getAQILevel(data.aqi)
+          aqi: aqiValue,
+          level: getAQILevel(aqiValue)
         });
       }
     } catch (err: any) {
