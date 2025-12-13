@@ -11,6 +11,7 @@ import { WeatherAIAssistant } from "@/components/WeatherAIAssistant";
 import { CityAQISelector } from "@/components/CityAQISelector";
 import { CurrentLocationAQI } from "@/components/CurrentLocationAQI";
 import { SmartWeatherWidget } from "@/components/SmartWeatherWidget";
+import { SafetyScoreCard } from "@/components/SafetyScoreCard";
 import { LocationData, getLocationById } from "@/data/locations";
 import { useEnvironmentalData } from "@/hooks/useEnvironmentalData";
 
@@ -67,6 +68,7 @@ const Index = () => {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8">
+            <SafetyScoreCard />
             <AirQualityMetrics 
               locationData={selectedLocationData} 
               environmentalData={environmentalData}
