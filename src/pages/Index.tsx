@@ -10,6 +10,7 @@ import { SmartEnvironmentAssistant } from "@/components/SmartEnvironmentAssistan
 import { WeatherAIAssistant } from "@/components/WeatherAIAssistant";
 import { CityAQISelector } from "@/components/CityAQISelector";
 import { CurrentLocationAQI } from "@/components/CurrentLocationAQI";
+import { SmartWeatherWidget } from "@/components/SmartWeatherWidget";
 import { LocationData, getLocationById } from "@/data/locations";
 import { useEnvironmentalData } from "@/hooks/useEnvironmentalData";
 
@@ -75,7 +76,7 @@ const Index = () => {
           </TabsContent>
 
           <TabsContent value="location" className="space-y-8">
-            <CurrentLocationAQI />
+            <SmartWeatherWidget />
           </TabsContent>
 
           <TabsContent value="cities" className="space-y-8">
