@@ -184,82 +184,43 @@ export const WeatherAIAssistant = () => {
     setQuery("");
 
     try {
-      // Get location from browser
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        if (!navigator.geolocation) {
-          reject(new Error("Geolocation is not supported by your browser"));
-          return;
-        }
-        
-        const timeoutId = setTimeout(() => {
-          reject(new Error("Location request timed out"));
-        }, 10000);
-        
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            clearTimeout(timeoutId);
-            resolve(pos);
-          },
-          (err) => {
-            clearTimeout(timeoutId);
-            reject(new Error("Unable to retrieve your location. Please enable location permissions."));
-          }
-        );
-      });
-
-      const lat = position.coords.latitude;
-      const lon = position.coords.longitude;
-
-      // Fetch weather and AQI data
-      const today = new Date();
-      const startDate = new Date(today.getFullYear(), 0, 1);
-      const formattedStartDate = startDate.toISOString().split("T")[0].replace(/-/g, "");
-      const formattedEndDate = today.toISOString().split("T")[0].replace(/-/g, "");
-
-      const { data: envData, error: envError } = await supabase.functions.invoke(
-        "fetch-environmental-data",
-        {
-          body: {
-            lat,
-            lon,
-            startDate: formattedStartDate,
-            endDate: formattedEndDate,
-          },
-        }
-      );
-
-      if (envError) {
-        console.error("Environmental data error:", envError);
-        throw new Error("Failed to fetch weather data. Please try again.");
-      }
-
-      if (!envData) {
-        throw new Error("No environmental data received");
-      }
-
-      // Call AI for analysis
+      // Use the gpt-assistant function which handles location extraction from the query
+      // This allows users to ask about ANY location, not just their current one
       const { data: aiData, error: aiError } = await supabase.functions.invoke(
-        "weather-ai-chat",
+        "gpt-assistant",
         {
           body: {
-            weatherData: envData,
-            aqiData: envData,
-            userQuery: userMessage,
+            message: userMessage,
+            browsing: true
           },
         }
       );
 
       if (aiError) {
-        console.error("AI chat error:", aiError);
+        console.error("AI assistant error:", aiError);
+        
+        // Handle rate limiting
+        if (aiError.message?.includes('429') || aiError.message?.includes('rate limit')) {
+          throw new Error("Rate limit exceeded. Please try again in a moment.");
+        }
+        if (aiError.message?.includes('402') || aiError.message?.includes('payment')) {
+          throw new Error("AI service requires credits. Please add funds.");
+        }
+        
         throw new Error("Failed to get AI response. Please try again.");
       }
 
-      if (!aiData || !aiData.response) {
+      if (!aiData || !aiData.reply) {
         throw new Error("No response from AI assistant");
       }
 
-      const aiResponse = aiData.response;
+      const aiResponse = aiData.reply;
       setMessages(prev => [...prev, { type: 'ai', text: aiResponse }]);
+
+      // Speak response if in continuous mode
+      if (continuousMode) {
+        speak(aiResponse);
+      }
 
     } catch (error: any) {
       console.error("Error in handleAskAI:", error);

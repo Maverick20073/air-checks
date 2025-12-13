@@ -6,23 +6,39 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Extract location from user message
+// Extract location from user message with improved patterns
 function extractLocation(message: string): { city?: string; country?: string; state?: string } | null {
   const lowerMessage = message.toLowerCase();
   
-  // Common patterns for location queries
+  // Common patterns for location queries - expanded for better detection
   const patterns = [
-    /(?:weather|air quality|aqi|temperature|pollution|forecast|conditions?)\s+(?:in|for|at|of)\s+([a-zA-Z\s,]+?)(?:\?|$|\.|\!)/i,
-    /(?:in|for|at)\s+([a-zA-Z\s,]+?)(?:\s+(?:weather|air quality|aqi|temperature|pollution|forecast|conditions?))/i,
-    /(?:how(?:'s| is))\s+(?:the\s+)?(?:weather|air|aqi)\s+(?:in|at)\s+([a-zA-Z\s,]+?)(?:\?|$|\.|\!)/i,
-    /(?:what(?:'s| is))\s+(?:the\s+)?(?:weather|air quality|aqi|temperature)\s+(?:in|at|like in)\s+([a-zA-Z\s,]+?)(?:\?|$|\.|\!)/i,
-    /([a-zA-Z\s,]+?)\s+(?:weather|air quality|aqi|forecast)/i,
+    // Direct location mentions
+    /(?:weather|air quality|aqi|temperature|pollution|forecast|conditions?|climate)\s+(?:in|for|at|of)\s+([a-zA-Z\s,'-]+?)(?:\?|$|\.|\!|today|tomorrow|now|right now)/i,
+    /(?:in|for|at)\s+([a-zA-Z\s,'-]+?)(?:\s+(?:weather|air quality|aqi|temperature|pollution|forecast|conditions?))/i,
+    /(?:how(?:'s| is))\s+(?:the\s+)?(?:weather|air|aqi|pollution)\s+(?:in|at|like in)\s+([a-zA-Z\s,'-]+?)(?:\?|$|\.|\!)/i,
+    /(?:what(?:'s| is))\s+(?:the\s+)?(?:weather|air quality|aqi|temperature|pollution)\s+(?:in|at|like in|of)\s+([a-zA-Z\s,'-]+?)(?:\?|$|\.|\!)/i,
+    /([a-zA-Z\s,'-]+?)\s+(?:weather|air quality|aqi|forecast|pollution|temperature)/i,
+    // "Tell me about X" patterns
+    /(?:tell me about|show me|get|check)\s+(?:the\s+)?(?:weather|air quality|aqi|pollution)\s+(?:in|for|at|of)\s+([a-zA-Z\s,'-]+?)(?:\?|$|\.|\!)/i,
+    // Direct city/country names with context
+    /(?:is it|will it|does it)\s+\w+\s+(?:in|at)\s+([a-zA-Z\s,'-]+?)(?:\?|$|\.|\!)/i,
+    // Location at end of sentence
+    /(?:weather|temperature|pollution|aqi)\s+(?:conditions?\s+)?(?:report\s+)?(?:for|in)\s+([a-zA-Z\s,'-]+?)$/i,
+    // Simple "city weather" or "weather city"
+    /^([a-zA-Z][a-zA-Z\s,'-]{2,30})\s+(?:weather|aqi|pollution|temperature)$/i,
+    /^(?:weather|aqi|pollution|temperature)\s+([a-zA-Z][a-zA-Z\s,'-]{2,30})$/i,
   ];
   
   for (const pattern of patterns) {
     const match = message.match(pattern);
     if (match && match[1]) {
-      const locationParts = match[1].trim().split(/,\s*/);
+      let locationStr = match[1].trim();
+      // Clean up trailing words that aren't part of location
+      locationStr = locationStr.replace(/\s+(today|tomorrow|now|right now|please|thanks)$/i, '').trim();
+      
+      if (locationStr.length < 2) continue;
+      
+      const locationParts = locationStr.split(/,\s*/);
       if (locationParts.length >= 2) {
         return { 
           city: locationParts[0].trim(), 
