@@ -55,6 +55,37 @@ const getScoreRingColor = (status: SafetyData['status']) => {
   }
 };
 
+const getHealthRecommendations = (status: SafetyData['status']): string[] => {
+  switch (status) {
+    case 'Safe':
+      return [
+        'Great time for outdoor activities',
+        'No precautions needed',
+        'Enjoy your time outside!'
+      ];
+    case 'Moderate':
+      return [
+        'Sensitive groups should limit prolonged outdoor exertion',
+        'Consider wearing a mask if you have respiratory issues',
+        'Stay hydrated'
+      ];
+    case 'Unhealthy':
+      return [
+        'Wear an N95 mask outdoors',
+        'Avoid outdoor exercise',
+        'Keep windows closed',
+        'Use air purifiers indoors'
+      ];
+    case 'Hazardous':
+      return [
+        'Stay indoors if possible',
+        'Wear N95 mask if going outside is necessary',
+        'Avoid all outdoor physical activities',
+        'Seek medical attention if experiencing symptoms'
+      ];
+  }
+};
+
 export const SafetyScoreCard = () => {
   const [data, setData] = useState<SafetyData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -230,6 +261,23 @@ export const SafetyScoreCard = () => {
                 <Wind className="h-3 w-3 text-muted-foreground" />
                 <p className="font-semibold text-foreground">{data.wind.toFixed(1)} m/s</p>
               </div>
+            </div>
+
+            {/* Health Recommendations */}
+            <div className="w-full pt-3 border-t border-border">
+              <p className="text-xs font-medium text-muted-foreground mb-2">Recommendations:</p>
+              <ul className="space-y-1">
+                {getHealthRecommendations(data.status).map((tip, i) => (
+                  <li key={i} className="text-xs text-foreground flex items-start gap-2">
+                    <span className={`mt-1 w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                      data.status === 'Safe' ? 'bg-green-500' :
+                      data.status === 'Moderate' ? 'bg-yellow-500' :
+                      data.status === 'Unhealthy' ? 'bg-orange-500' : 'bg-red-500'
+                    }`} />
+                    {tip}
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <Button
