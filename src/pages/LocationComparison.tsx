@@ -1,0 +1,156 @@
+import React, { useEffect } from 'react';
+import { ArrowLeftRight, RefreshCw, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { LocationSelector } from '@/components/comparison/LocationSelector';
+import { ComparisonTable } from '@/components/comparison/ComparisonTable';
+import { ComparisonCharts } from '@/components/comparison/ComparisonCharts';
+import { InsightsSummary } from '@/components/comparison/InsightsSummary';
+import { useLocationComparison } from '@/hooks/useLocationComparison';
+import { toast } from 'sonner';
+
+const LocationComparison = () => {
+  const {
+    locationA,
+    locationB,
+    setLocationA,
+    setLocationB,
+    comparisonA,
+    comparisonB,
+    historicalA,
+    historicalB,
+    isLoadingLive,
+    isLoadingHistory,
+    error,
+    timeRange,
+    debouncedSearch,
+    compareLocations,
+    fetchHistoricalComparison,
+    getInsights,
+    getHistoricalInsights,
+  } = useLocationComparison();
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
+
+  const handleCompare = async () => {
+    await compareLocations();
+    if (locationA && locationB) {
+      await fetchHistoricalComparison(parseInt(timeRange));
+    }
+  };
+
+  const handleSwapLocations = () => {
+    const tempA = locationA;
+    setLocationA(locationB);
+    setLocationB(tempA);
+  };
+
+  const canCompare = locationA && locationB;
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-16 items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link to="/">
+              <Button variant="ghost" size="icon">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-xl font-bold">Location Comparison</h1>
+              <p className="text-sm text-muted-foreground">Compare AQI & weather between two locations</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="container py-6 space-y-6">
+        {/* Location Selectors */}
+        <div className="bg-card rounded-xl border border-border p-6">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr,auto,1fr] gap-4 items-end">
+            <LocationSelector
+              label="Location A"
+              selectedLocation={locationA}
+              onSelect={setLocationA}
+              onSearch={debouncedSearch}
+              colorClass="border-blue-500"
+            />
+
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleSwapLocations}
+                disabled={!locationA || !locationB}
+                className="mt-6"
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <LocationSelector
+              label="Location B"
+              selectedLocation={locationB}
+              onSelect={setLocationB}
+              onSearch={debouncedSearch}
+              colorClass="border-emerald-500"
+            />
+          </div>
+
+          <div className="mt-6 flex justify-center">
+            <Button
+              onClick={handleCompare}
+              disabled={!canCompare || isLoadingLive}
+              size="lg"
+              className="min-w-[200px]"
+            >
+              {isLoadingLive ? (
+                <>
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  Comparing...
+                </>
+              ) : (
+                <>
+                  <ArrowLeftRight className="h-4 w-4 mr-2" />
+                  Compare Locations
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+
+        {/* Comparison Table */}
+        <ComparisonTable
+          dataA={comparisonA}
+          dataB={comparisonB}
+          isLoading={isLoadingLive}
+        />
+
+        {/* Insights Summary */}
+        {(comparisonA && comparisonB) && (
+          <InsightsSummary
+            liveInsights={getInsights()}
+            historicalInsights={getHistoricalInsights()}
+          />
+        )}
+
+        {/* Historical Charts */}
+        <ComparisonCharts
+          historicalA={historicalA}
+          historicalB={historicalB}
+          isLoading={isLoadingHistory}
+          timeRange={timeRange}
+          onTimeRangeChange={fetchHistoricalComparison}
+        />
+      </main>
+    </div>
+  );
+};
+
+export default LocationComparison;

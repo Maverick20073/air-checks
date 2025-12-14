@@ -19,6 +19,7 @@ import WeatherChat from "./pages/WeatherChat";
 import Forecast from "./pages/Forecast";
 import WeatherDashboard from "./pages/WeatherDashboard";
 import MapView from "./pages/MapView";
+import LocationComparison from "./pages/LocationComparison";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -42,6 +43,7 @@ const App = () => (
               <Route path="/forecast" element={<Forecast />} />
               <Route path="/dashboard" element={<WeatherDashboard />} />
               <Route path="/map" element={<MapView />} />
+              <Route path="/compare" element={<LocationComparison />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/contact" element={<Contact />} />
