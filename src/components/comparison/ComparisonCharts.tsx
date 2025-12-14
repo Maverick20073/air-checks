@@ -1,7 +1,7 @@
 import React from 'react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { HistoricalData } from '@/hooks/useLocationComparison';
+import { HistoricalData, formatLocationDisplay } from '@/hooks/useLocationComparison';
 import { TrendingUp, Loader2 } from 'lucide-react';
 
 interface ComparisonChartsProps {
@@ -24,6 +24,10 @@ export const ComparisonCharts: React.FC<ComparisonChartsProps> = ({
     { label: '30 Days', value: 30 },
     { label: '90 Days', value: 90 },
   ];
+
+  // Get canonical location display names from stored location objects
+  const locationNameA = historicalA ? formatLocationDisplay(historicalA.location) : 'Location A';
+  const locationNameB = historicalB ? formatLocationDisplay(historicalB.location) : 'Location B';
 
   // Merge data for charts
   const mergedData = React.useMemo(() => {
@@ -124,7 +128,7 @@ export const ComparisonCharts: React.FC<ComparisonChartsProps> = ({
                 <Line
                   type="monotone"
                   dataKey="aqiA"
-                  name={historicalA?.location.name || 'Location A'}
+                  name={locationNameA}
                   stroke="hsl(217, 91%, 60%)"
                   strokeWidth={2}
                   dot={false}
@@ -132,7 +136,7 @@ export const ComparisonCharts: React.FC<ComparisonChartsProps> = ({
                 <Line
                   type="monotone"
                   dataKey="aqiB"
-                  name={historicalB?.location.name || 'Location B'}
+                  name={locationNameB}
                   stroke="hsl(160, 84%, 39%)"
                   strokeWidth={2}
                   dot={false}
@@ -168,7 +172,7 @@ export const ComparisonCharts: React.FC<ComparisonChartsProps> = ({
                 <Line
                   type="monotone"
                   dataKey="tempA"
-                  name={historicalA?.location.name || 'Location A'}
+                  name={locationNameA}
                   stroke="hsl(217, 91%, 60%)"
                   strokeWidth={2}
                   dot={false}
@@ -176,7 +180,7 @@ export const ComparisonCharts: React.FC<ComparisonChartsProps> = ({
                 <Line
                   type="monotone"
                   dataKey="tempB"
-                  name={historicalB?.location.name || 'Location B'}
+                  name={locationNameB}
                   stroke="hsl(160, 84%, 39%)"
                   strokeWidth={2}
                   dot={false}
@@ -211,13 +215,13 @@ export const ComparisonCharts: React.FC<ComparisonChartsProps> = ({
                 <Legend />
                 <Bar
                   dataKey="pm25A"
-                  name={historicalA?.location.name || 'Location A'}
+                  name={locationNameA}
                   fill="hsl(217, 91%, 60%)"
                   radius={[4, 4, 0, 0]}
                 />
                 <Bar
                   dataKey="pm25B"
-                  name={historicalB?.location.name || 'Location B'}
+                  name={locationNameB}
                   fill="hsl(160, 84%, 39%)"
                   radius={[4, 4, 0, 0]}
                 />

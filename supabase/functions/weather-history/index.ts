@@ -11,10 +11,20 @@ serve(async (req) => {
   }
 
   try {
-    const { city, days = 7 } = await req.json();
+    const body = await req.json();
+    const { lat, lon, days = 7 } = body;
     
-    if (!city) {
-      throw new Error('City parameter is required');
+    // MANDATORY: Use only lat/lon for API calls, never city names
+    if (typeof lat !== 'number' || typeof lon !== 'number') {
+      throw new Error('Latitude and longitude are required. Do not use city names.');
+    }
+
+    // Validate coordinate ranges
+    if (lat < -90 || lat > 90) {
+      throw new Error('Invalid latitude. Must be between -90 and 90.');
+    }
+    if (lon < -180 || lon > 180) {
+      throw new Error('Invalid longitude. Must be between -180 and 180.');
     }
 
     const apiKey = Deno.env.get('OPENWEATHER_API_KEY');
@@ -22,24 +32,7 @@ serve(async (req) => {
       throw new Error('OpenWeather API key not configured');
     }
 
-    console.log(`Fetching historical data for ${city}, ${days} days`);
-
-    // First, geocode the city to get coordinates
-    const geoResponse = await fetch(
-      `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(city)}&limit=1&appid=${apiKey}`
-    );
-    
-    if (!geoResponse.ok) {
-      throw new Error('Failed to geocode city');
-    }
-
-    const geoData = await geoResponse.json();
-    if (geoData.length === 0) {
-      throw new Error('City not found');
-    }
-
-    const { lat, lon } = geoData[0];
-    console.log(`Coordinates for ${city}: ${lat}, ${lon}`);
+    console.log(`Fetching historical data for coordinates: ${lat}, ${lon}, ${days} days`);
 
     // Get current timestamp and calculate past timestamps
     const currentTime = Math.floor(Date.now() / 1000);
@@ -51,6 +44,7 @@ serve(async (req) => {
       const timestamp = currentTime - (i * 24 * 60 * 60); // Go back i days
       
       try {
+        // Use lat/lon directly - NEVER use city names
         const aqiResponse = await fetch(
           `https://api.openweathermap.org/data/2.5/air_pollution/history?lat=${lat}&lon=${lon}&start=${timestamp - 3600}&end=${timestamp}&appid=${apiKey}`
         );
@@ -60,8 +54,8 @@ serve(async (req) => {
           if (aqiData.list && aqiData.list.length > 0) {
             const pollution = aqiData.list[0];
             
-            // For each day, also get a weather snapshot (we'll use current weather as approximation)
-            // Note: Real historical weather requires paid API, so we'll use forecast for future and approximate for past
+            // For each day, also get a weather snapshot
+            // Use lat/lon directly - NEVER use city names
             const weatherResponse = await fetch(
               `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`
             );
@@ -91,6 +85,7 @@ serve(async (req) => {
     }
 
     // Also fetch 5-day forecast for future trends
+    // Use lat/lon directly - NEVER use city names
     const forecastResponse = await fetch(
       `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`
     );
@@ -125,11 +120,10 @@ serve(async (req) => {
       });
     }
 
-    console.log(`Successfully fetched ${historicalData.length} historical records and ${forecastData.length} forecast days`);
+    console.log(`Successfully fetched ${historicalData.length} historical records and ${forecastData.length} forecast days for coordinates: ${lat}, ${lon}`);
 
     return new Response(
       JSON.stringify({
-        city,
         coordinates: { lat, lon },
         historical: historicalData,
         forecast: forecastData,

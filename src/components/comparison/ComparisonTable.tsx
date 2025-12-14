@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowUp, ArrowDown, Minus, Wind, Droplets, Gauge, Thermometer, Cloud, Activity } from 'lucide-react';
-import { ComparisonData } from '@/hooks/useLocationComparison';
+import { ComparisonData, formatLocationDisplay } from '@/hooks/useLocationComparison';
 import { cn } from '@/lib/utils';
 
 interface ComparisonTableProps {
@@ -129,6 +129,10 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
     );
   }
 
+  // Use the canonical location display format: City, State, Country
+  const locationDisplayA = formatLocationDisplay(dataA.location);
+  const locationDisplayB = formatLocationDisplay(dataB.location);
+
   return (
     <div className="bg-card rounded-xl border border-border overflow-hidden">
       <div className="p-4 border-b border-border bg-muted/50">
@@ -140,10 +144,24 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
             <tr className="bg-muted/30">
               <th className="py-3 px-4 text-left font-medium text-muted-foreground">Metric</th>
               <th className="py-3 px-4 text-center font-medium">
-                <span className="text-blue-500">{dataA.location.name}</span>
+                <div className="flex flex-col items-center">
+                  <span className="text-blue-500 truncate max-w-[200px]" title={locationDisplayA}>
+                    {locationDisplayA}
+                  </span>
+                  <span className="text-xs text-muted-foreground/70">
+                    {dataA.location.lat.toFixed(2)}°, {dataA.location.lon.toFixed(2)}°
+                  </span>
+                </div>
               </th>
               <th className="py-3 px-4 text-center font-medium">
-                <span className="text-emerald-500">{dataB.location.name}</span>
+                <div className="flex flex-col items-center">
+                  <span className="text-emerald-500 truncate max-w-[200px]" title={locationDisplayB}>
+                    {locationDisplayB}
+                  </span>
+                  <span className="text-xs text-muted-foreground/70">
+                    {dataB.location.lat.toFixed(2)}°, {dataB.location.lon.toFixed(2)}°
+                  </span>
+                </div>
               </th>
               <th className="py-3 px-4 text-center font-medium text-muted-foreground">Difference</th>
             </tr>

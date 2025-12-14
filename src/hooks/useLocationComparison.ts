@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 export interface LocationData {
   name: string;
   country: string;
+  country_code: string;
   state?: string;
   lat: number;
   lon: number;
@@ -49,6 +50,14 @@ export interface HistoricalData {
   data: HistoricalDataPoint[];
   timeRange: string;
 }
+
+// Format location for display: City, State (if available), Country
+export const formatLocationDisplay = (location: LocationData): string => {
+  const parts = [location.name];
+  if (location.state) parts.push(location.state);
+  parts.push(location.country);
+  return parts.join(', ');
+};
 
 // Cache for geocoding results
 const geocodeCache = new Map<string, LocationData[]>();
@@ -106,6 +115,7 @@ export const useLocationComparison = () => {
   }, [searchLocations]);
 
   const fetchLiveData = useCallback(async (location: LocationData): Promise<ComparisonData> => {
+    // ALWAYS use lat/lon for API calls, never place names
     const { data, error } = await supabase.functions.invoke('fetch-environmental-data', {
       body: {
         lat: location.lat,
@@ -119,7 +129,7 @@ export const useLocationComparison = () => {
     const aqi = data.aqi?.list?.[0];
 
     return {
-      location,
+      location, // Use the canonical stored location object
       weather: {
         temp: weather.main.temp,
         feels_like: weather.main.feels_like,
@@ -143,14 +153,17 @@ export const useLocationComparison = () => {
   }, []);
 
   const fetchHistoricalData = useCallback(async (location: LocationData, days: number): Promise<HistoricalData> => {
-    const cacheKey = `${location.lat}-${location.lon}-${days}`;
+    // Use lat/lon as cache key to ensure uniqueness
+    const cacheKey = `${location.lat.toFixed(4)}-${location.lon.toFixed(4)}-${days}`;
     if (historyCache.has(cacheKey)) {
       return historyCache.get(cacheKey)!;
     }
 
+    // ALWAYS use lat/lon for API calls, never place names
     const { data, error } = await supabase.functions.invoke('weather-history', {
       body: {
-        city: location.name,
+        lat: location.lat,
+        lon: location.lon,
         days,
       },
     });
@@ -166,7 +179,7 @@ export const useLocationComparison = () => {
     }));
 
     const result: HistoricalData = {
-      location,
+      location, // Use the canonical stored location object
       data: historicalPoints,
       timeRange: `${days}`,
     };
@@ -175,15 +188,34 @@ export const useLocationComparison = () => {
     return result;
   }, []);
 
-  const compareLocations = useCallback(async () => {
+  const validateLocations = useCallback((): string | null => {
     if (!locationA || !locationB) {
-      setError('Please select both locations to compare');
-      return;
+      return 'Please select both locations to compare';
     }
 
-    // Check if both locations are the same
-    if (locationA.lat === locationB.lat && locationA.lon === locationB.lon) {
-      setError('Please select different locations to compare');
+    // Validate both locations are fully resolved with coordinates
+    if (typeof locationA.lat !== 'number' || typeof locationA.lon !== 'number') {
+      return 'Location A is not properly resolved. Please select a valid location.';
+    }
+
+    if (typeof locationB.lat !== 'number' || typeof locationB.lon !== 'number') {
+      return 'Location B is not properly resolved. Please select a valid location.';
+    }
+
+    // Check if both locations are identical (same coordinates)
+    const latDiff = Math.abs(locationA.lat - locationB.lat);
+    const lonDiff = Math.abs(locationA.lon - locationB.lon);
+    if (latDiff < 0.001 && lonDiff < 0.001) {
+      return 'Both locations are the same. Please select different locations to compare.';
+    }
+
+    return null;
+  }, [locationA, locationB]);
+
+  const compareLocations = useCallback(async () => {
+    const validationError = validateLocations();
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
@@ -192,19 +224,19 @@ export const useLocationComparison = () => {
 
     try {
       const [dataA, dataB] = await Promise.all([
-        fetchLiveData(locationA),
-        fetchLiveData(locationB),
+        fetchLiveData(locationA!),
+        fetchLiveData(locationB!),
       ]);
 
       setComparisonA(dataA);
       setComparisonB(dataB);
     } catch (err: any) {
       console.error('Comparison error:', err);
-      setError(err.message || 'Failed to fetch comparison data');
+      setError(err.message || 'Failed to fetch comparison data. Please try again.');
     } finally {
       setIsLoadingLive(false);
     }
-  }, [locationA, locationB, fetchLiveData]);
+  }, [locationA, locationB, fetchLiveData, validateLocations]);
 
   const fetchHistoricalComparison = useCallback(async (days: number) => {
     if (!locationA || !locationB) return;
@@ -231,8 +263,9 @@ export const useLocationComparison = () => {
     if (!comparisonA || !comparisonB) return [];
 
     const insights: string[] = [];
-    const nameA = comparisonA.location.name;
-    const nameB = comparisonB.location.name;
+    // Use full formatted location names for clarity
+    const nameA = formatLocationDisplay(comparisonA.location);
+    const nameB = formatLocationDisplay(comparisonB.location);
 
     // AQI comparison
     if (comparisonA.aqi.aqi < comparisonB.aqi.aqi) {
@@ -273,8 +306,9 @@ export const useLocationComparison = () => {
     }
 
     const insights: string[] = [];
-    const nameA = historicalA.location.name;
-    const nameB = historicalB.location.name;
+    // Use full formatted location names for clarity
+    const nameA = formatLocationDisplay(historicalA.location);
+    const nameB = formatLocationDisplay(historicalB.location);
 
     // Calculate average AQI
     const avgAqiA = historicalA.data.reduce((sum, d) => sum + d.aqi, 0) / historicalA.data.length;
@@ -324,5 +358,6 @@ export const useLocationComparison = () => {
     fetchHistoricalComparison,
     getInsights,
     getHistoricalInsights,
+    formatLocationDisplay,
   };
 };
