@@ -15,7 +15,7 @@ serve(async (req) => {
     
     if (!query || typeof query !== 'string' || query.length < 2) {
       return new Response(
-        JSON.stringify({ locations: [] }),
+        JSON.stringify({ locations: [], error: 'Query must be at least 2 characters' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -35,45 +35,58 @@ serve(async (req) => {
 
     console.log('Geocoding query:', sanitizedQuery);
     
-    const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(sanitizedQuery)}&limit=5&appid=${OPENWEATHER_API_KEY}`;
+    // Use OpenWeather Geocoding API with limit of 10 to get more disambiguation options
+    const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(sanitizedQuery)}&limit=10&appid=${OPENWEATHER_API_KEY}`;
     
     const response = await fetch(geoUrl);
     
     if (!response.ok) {
       console.error('Geocoding API error:', response.status);
       return new Response(
-        JSON.stringify({ locations: [] }),
+        JSON.stringify({ 
+          locations: [], 
+          error: 'Location not found. Please refine your search.' 
+        }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     const data = await response.json();
     
-    if (!Array.isArray(data)) {
+    if (!Array.isArray(data) || data.length === 0) {
       return new Response(
-        JSON.stringify({ locations: [] }),
+        JSON.stringify({ 
+          locations: [], 
+          error: 'Location not found. Please refine your search.' 
+        }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Format and deduplicate locations
+    // Format and deduplicate locations with full canonical format
+    // Including country_code for proper disambiguation
     const seen = new Set<string>();
     const locations = data
       .filter((item: any) => {
-        const key = `${item.name}-${item.country}-${item.state || ''}`;
+        // Create a unique key based on name, country, state, and approximate coordinates
+        // Round coordinates to 2 decimal places to avoid duplicate locations with minor coord differences
+        const latRounded = Math.round(item.lat * 100) / 100;
+        const lonRounded = Math.round(item.lon * 100) / 100;
+        const key = `${item.name}-${item.country}-${item.state || ''}-${latRounded}-${lonRounded}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       })
       .map((item: any) => ({
         name: item.name,
-        country: item.country,
+        country: item.country, // ISO 3166-1 alpha-2 country code (e.g., "US", "IN", "GB")
+        country_code: item.country, // Same as country from OpenWeather API
         state: item.state || undefined,
         lat: item.lat,
-        lon: item.lon
+        lon: item.lon,
       }));
 
-    console.log(`Found ${locations.length} locations`);
+    console.log(`Found ${locations.length} unique locations for query: "${sanitizedQuery}"`);
 
     return new Response(
       JSON.stringify({ locations }),
@@ -82,7 +95,10 @@ serve(async (req) => {
   } catch (error) {
     console.error('Geocode error:', error);
     return new Response(
-      JSON.stringify({ error: 'Geocoding failed', locations: [] }),
+      JSON.stringify({ 
+        error: 'Geocoding failed. Please try again.', 
+        locations: [] 
+      }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
