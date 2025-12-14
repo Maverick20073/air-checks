@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { MapPin, Wind, Thermometer, Loader2 } from 'lucide-react';
+import { MapPin, Wind, Thermometer, Loader2, Droplets, CloudRain } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface SafetyData {
@@ -12,8 +12,22 @@ interface SafetyData {
   pm25: number;
   temp: number;
   wind: number;
+  humidity: number;
+  precipitation: number;
   location: string;
 }
+
+// Convert PM2.5 concentration to US EPA AQI
+const pm25ToAQI = (pm25: number): number => {
+  if (pm25 <= 12) return Math.round((50 / 12) * pm25);
+  if (pm25 <= 35.4) return Math.round(50 + ((100 - 51) / (35.4 - 12.1)) * (pm25 - 12.1));
+  if (pm25 <= 55.4) return Math.round(100 + ((150 - 101) / (55.4 - 35.5)) * (pm25 - 35.5));
+  if (pm25 <= 150.4) return Math.round(150 + ((200 - 151) / (150.4 - 55.5)) * (pm25 - 55.5));
+  if (pm25 <= 250.4) return Math.round(200 + ((300 - 201) / (250.4 - 150.5)) * (pm25 - 150.5));
+  if (pm25 <= 350.4) return Math.round(300 + ((400 - 301) / (350.4 - 250.5)) * (pm25 - 250.5));
+  if (pm25 <= 500.4) return Math.round(400 + ((500 - 401) / (500.4 - 350.5)) * (pm25 - 350.5));
+  return 500;
+};
 
 const computeSafetyScore = (aqi: number, temp: number, wind: number): number => {
   let score = 100;
@@ -105,16 +119,26 @@ export const SafetyScoreCard = () => {
 
       if (fnError) throw fnError;
 
-      const aqi = result.aqi?.list?.[0]?.main?.aqi || 0;
+      // Extract PM2.5 from pollutants and calculate proper AQI
       const pm25 = result.aqi?.list?.[0]?.components?.pm2_5 || 0;
-      const temp = result.weather?.main?.temp || 0;
-      const wind = result.weather?.wind?.speed || 0;
+      const aqi = pm25ToAQI(pm25);
+      
+      // Weather data
+      const temp = result.weather?.main?.temp ?? 0;
+      const wind = result.weather?.wind?.speed ?? 0;
+      const humidity = result.weather?.main?.humidity ?? 0;
+      
+      // Precipitation - check for rain or snow in last 1h/3h
+      const rain = result.weather?.rain?.['1h'] || result.weather?.rain?.['3h'] || 0;
+      const snow = result.weather?.snow?.['1h'] || result.weather?.snow?.['3h'] || 0;
+      const precipitation = rain + snow;
+      
       const location = result.weather?.name || 'Unknown';
 
-      const score = computeSafetyScore(aqi * 50, temp, wind); // Convert 1-5 scale to approx AQI
+      const score = computeSafetyScore(aqi, temp, wind);
       const status = getStatus(score);
 
-      setData({ score, status, aqi: aqi * 50, pm25, temp, wind, location });
+      setData({ score, status, aqi, pm25, temp, wind, humidity, precipitation, location });
     } catch (err: any) {
       setError(err.message || 'Failed to fetch data');
     } finally {
@@ -247,19 +271,38 @@ export const SafetyScoreCard = () => {
               <MapPin className="h-3 w-3" /> {data.location}
             </p>
 
-            {/* Metrics */}
+            {/* Primary Metrics - AQI, PM2.5, Temp */}
             <div className="grid grid-cols-3 gap-4 w-full pt-2 border-t border-border">
               <div className="text-center">
                 <p className="text-xs text-muted-foreground">AQI</p>
-                <p className="font-semibold text-foreground">{Math.round(data.aqi)}</p>
+                <p className="font-semibold text-foreground">{data.aqi}</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xs text-muted-foreground">PM2.5</p>
+                <p className="font-semibold text-foreground">{data.pm25.toFixed(1)} µg/m³</p>
               </div>
               <div className="text-center flex flex-col items-center">
                 <Thermometer className="h-3 w-3 text-muted-foreground" />
                 <p className="font-semibold text-foreground">{Math.round(data.temp)}°C</p>
               </div>
+            </div>
+
+            {/* Secondary Metrics - Wind, Humidity, Precipitation */}
+            <div className="grid grid-cols-3 gap-4 w-full pt-2 border-t border-border">
               <div className="text-center flex flex-col items-center">
                 <Wind className="h-3 w-3 text-muted-foreground" />
+                <p className="text-xs text-muted-foreground">Wind</p>
                 <p className="font-semibold text-foreground">{data.wind.toFixed(1)} m/s</p>
+              </div>
+              <div className="text-center flex flex-col items-center">
+                <Droplets className="h-3 w-3 text-muted-foreground" />
+                <p className="text-xs text-muted-foreground">Humidity</p>
+                <p className="font-semibold text-foreground">{data.humidity}%</p>
+              </div>
+              <div className="text-center flex flex-col items-center">
+                <CloudRain className="h-3 w-3 text-muted-foreground" />
+                <p className="text-xs text-muted-foreground">Precip</p>
+                <p className="font-semibold text-foreground">{data.precipitation.toFixed(1)} mm</p>
               </div>
             </div>
 
