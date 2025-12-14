@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeftRight } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import LocationSearch from "@/components/LocationSearch";
 import AirQualityMetrics from "@/components/AirQualityMetrics";
@@ -69,6 +72,21 @@ const Index = () => {
 
           <TabsContent value="overview" className="space-y-8">
             <SafetyScoreCard />
+            
+            {/* Location Comparison Quick Link */}
+            <div className="bg-card rounded-xl border border-border p-4 flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <h3 className="font-semibold">Compare Locations</h3>
+                <p className="text-sm text-muted-foreground">Compare AQI, weather, and trends between two locations side-by-side</p>
+              </div>
+              <Link to="/compare">
+                <Button variant="outline" className="gap-2">
+                  <ArrowLeftRight className="h-4 w-4" />
+                  Open Comparison
+                </Button>
+              </Link>
+            </div>
+            
             <AirQualityMetrics 
               locationData={selectedLocationData} 
               environmentalData={environmentalData}
