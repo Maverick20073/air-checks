@@ -259,16 +259,20 @@ export const ExportButton: React.FC<ExportButtonProps> = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" disabled={isExporting}>
+        <Button 
+          disabled={isExporting}
+          size="lg"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg font-semibold gap-2"
+        >
           {isExporting ? (
             <>
-              <Download className="h-4 w-4 mr-2 animate-pulse" />
+              <Download className="h-5 w-5 animate-pulse" />
               Exporting...
             </>
           ) : (
             <>
-              <Download className="h-4 w-4 mr-2" />
-              Export Report
+              <Download className="h-5 w-5" />
+              Export & Print
             </>
           )}
         </Button>
