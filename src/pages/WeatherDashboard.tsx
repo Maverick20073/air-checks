@@ -34,6 +34,7 @@ const WeatherDashboard = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [cityInput, setCityInput] = useState('');
   const [currentCity, setCurrentCity] = useState('London');
+  const [currentCoords, setCurrentCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [isCelsius, setIsCelsius] = useState(true);
   const [weatherData, setWeatherData] = useState<any>(null);
   const [aqiData, setAqiData] = useState<any>(null);
@@ -89,6 +90,14 @@ const WeatherDashboard = () => {
       setWeatherData(geoData.weather);
       setAqiData(geoData.aqi);
       setCurrentCity(city);
+      
+      // Store coordinates from weather data for historical charts
+      if (geoData.weather?.coord) {
+        setCurrentCoords({
+          lat: geoData.weather.coord.lat,
+          lon: geoData.weather.coord.lon
+        });
+      }
       
       toast({
         title: "Weather updated",
@@ -382,7 +391,11 @@ const WeatherDashboard = () => {
         {/* Historical Data Section */}
         {activeSection === 'history' && (
           <div className="mb-6">
-            <HistoricalChart city={currentCity} />
+            <HistoricalChart 
+              city={currentCity} 
+              lat={currentCoords?.lat}
+              lon={currentCoords?.lon}
+            />
           </div>
         )}
 
