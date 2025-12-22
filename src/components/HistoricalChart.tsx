@@ -8,9 +8,11 @@ import { TrendingDown, TrendingUp, BarChart3, Loader2 } from "lucide-react";
 
 interface HistoricalChartProps {
   city?: string;
+  lat?: number;
+  lon?: number;
 }
 
-const HistoricalChart = ({ city = "London" }: HistoricalChartProps) => {
+const HistoricalChart = ({ city = "London", lat, lon }: HistoricalChartProps) => {
   const [timeRange, setTimeRange] = useState("7d");
   const [selectedMetric, setSelectedMetric] = useState("temperature");
   const [loading, setLoading] = useState(false);
@@ -28,14 +30,21 @@ const HistoricalChart = ({ city = "London" }: HistoricalChartProps) => {
 
   useEffect(() => {
     fetchHistoricalData();
-  }, [city, timeRange]);
+  }, [city, lat, lon, timeRange]);
 
   const fetchHistoricalData = async () => {
+    // Skip if no coordinates provided
+    if (typeof lat !== 'number' || typeof lon !== 'number') {
+      setChartData([]);
+      return;
+    }
+
     setLoading(true);
     try {
       const days = timeRange === "7d" ? 7 : 14;
+      // ALWAYS use lat/lon for API calls, never city names
       const { data, error } = await supabase.functions.invoke('weather-history', {
-        body: { city, days }
+        body: { lat, lon, days }
       });
 
       if (error) throw error;

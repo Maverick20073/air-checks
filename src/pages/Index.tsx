@@ -104,7 +104,11 @@ const Index = () => {
           </TabsContent>
 
           <TabsContent value="historical" className="space-y-8">
-            <HistoricalChart city={selectedLocationData?.name || "London"} />
+            <HistoricalChart 
+              city={selectedLocationData?.name || "London"} 
+              lat={selectedLocationData?.coordinates.lat}
+              lon={selectedLocationData?.coordinates.lng}
+            />
           </TabsContent>
 
           <TabsContent value="alerts" className="space-y-8">
