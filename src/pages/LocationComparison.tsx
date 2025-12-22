@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowLeftRight, RefreshCw, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -6,10 +6,12 @@ import { LocationSelector } from '@/components/comparison/LocationSelector';
 import { ComparisonTable } from '@/components/comparison/ComparisonTable';
 import { ComparisonCharts } from '@/components/comparison/ComparisonCharts';
 import { InsightsSummary } from '@/components/comparison/InsightsSummary';
-import { useLocationComparison } from '@/hooks/useLocationComparison';
+import { ExportButton } from '@/components/comparison/ExportButton';
+import { useLocationComparison, formatLocationDisplay } from '@/hooks/useLocationComparison';
 import { toast } from 'sonner';
 
 const LocationComparison = () => {
+  const exportRef = useRef<HTMLDivElement>(null);
   const {
     locationA,
     locationB,
@@ -51,6 +53,8 @@ const LocationComparison = () => {
 
   const canCompare = locationA && locationB;
 
+  const hasComparisonData = comparisonA && comparisonB;
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -67,6 +71,13 @@ const LocationComparison = () => {
               <p className="text-sm text-muted-foreground">Compare AQI & weather between two locations</p>
             </div>
           </div>
+          {hasComparisonData && (
+            <ExportButton
+              targetRef={exportRef}
+              locationA={locationA ? formatLocationDisplay(locationA) : undefined}
+              locationB={locationB ? formatLocationDisplay(locationB) : undefined}
+            />
+          )}
         </div>
       </header>
 
@@ -125,29 +136,32 @@ const LocationComparison = () => {
           </div>
         </div>
 
-        {/* Comparison Table */}
-        <ComparisonTable
-          dataA={comparisonA}
-          dataB={comparisonB}
-          isLoading={isLoadingLive}
-        />
-
-        {/* Insights Summary */}
-        {(comparisonA && comparisonB) && (
-          <InsightsSummary
-            liveInsights={getInsights()}
-            historicalInsights={getHistoricalInsights()}
+        {/* Exportable content wrapper */}
+        <div ref={exportRef} className="space-y-6 bg-background p-4 rounded-xl">
+          {/* Comparison Table */}
+          <ComparisonTable
+            dataA={comparisonA}
+            dataB={comparisonB}
+            isLoading={isLoadingLive}
           />
-        )}
 
-        {/* Historical Charts */}
-        <ComparisonCharts
-          historicalA={historicalA}
-          historicalB={historicalB}
-          isLoading={isLoadingHistory}
-          timeRange={timeRange}
-          onTimeRangeChange={fetchHistoricalComparison}
-        />
+          {/* Insights Summary */}
+          {hasComparisonData && (
+            <InsightsSummary
+              liveInsights={getInsights()}
+              historicalInsights={getHistoricalInsights()}
+            />
+          )}
+
+          {/* Historical Charts */}
+          <ComparisonCharts
+            historicalA={historicalA}
+            historicalB={historicalB}
+            isLoading={isLoadingHistory}
+            timeRange={timeRange}
+            onTimeRangeChange={fetchHistoricalComparison}
+          />
+        </div>
       </main>
     </div>
   );
