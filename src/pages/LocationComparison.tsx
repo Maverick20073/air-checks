@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, RefreshCw, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -7,11 +7,13 @@ import { ComparisonTable } from '@/components/comparison/ComparisonTable';
 import { ComparisonCharts } from '@/components/comparison/ComparisonCharts';
 import { InsightsSummary } from '@/components/comparison/InsightsSummary';
 import { ExportButton } from '@/components/comparison/ExportButton';
+import { PrintableReport } from '@/components/comparison/PrintableReport';
 import { useLocationComparison, formatLocationDisplay } from '@/hooks/useLocationComparison';
 import { toast } from 'sonner';
 
 const LocationComparison = () => {
   const exportRef = useRef<HTMLDivElement>(null);
+  const printableRef = useRef<HTMLDivElement>(null);
   const {
     locationA,
     locationB,
@@ -52,7 +54,6 @@ const LocationComparison = () => {
   };
 
   const canCompare = locationA && locationB;
-
   const hasComparisonData = comparisonA && comparisonB;
 
   return (
@@ -74,6 +75,7 @@ const LocationComparison = () => {
           {hasComparisonData && (
             <ExportButton
               targetRef={exportRef}
+              printableRef={printableRef}
               locationA={locationA ? formatLocationDisplay(locationA) : undefined}
               locationB={locationB ? formatLocationDisplay(locationB) : undefined}
             />
@@ -136,7 +138,7 @@ const LocationComparison = () => {
           </div>
         </div>
 
-        {/* Exportable content wrapper */}
+        {/* Visible content wrapper */}
         <div ref={exportRef} className="space-y-6 bg-background p-4 rounded-xl">
           {/* Comparison Table */}
           <ComparisonTable
@@ -162,6 +164,21 @@ const LocationComparison = () => {
             onTimeRangeChange={fetchHistoricalComparison}
           />
         </div>
+
+        {/* Hidden printable report for high-quality export */}
+        {hasComparisonData && (
+          <div className="fixed left-[-9999px] top-0">
+            <PrintableReport
+              ref={printableRef}
+              dataA={comparisonA}
+              dataB={comparisonB}
+              historicalA={historicalA}
+              historicalB={historicalB}
+              liveInsights={getInsights()}
+              historicalInsights={getHistoricalInsights()}
+            />
+          </div>
+        )}
       </main>
     </div>
   );
