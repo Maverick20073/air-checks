@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Bell, Settings, Activity, User, LogOut, Menu, X, Moon, Sun } from "lucide-react";
+import { Bell, Settings, Activity, User, LogOut, Menu, X, Moon, Sun, MoreVertical, FileDown, Printer } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState, useEffect } from "react";
@@ -9,12 +9,14 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import WeatherPDFExport from "@/components/WeatherPDFExport";
 
 interface HeaderProps {
   activeTab?: string;
@@ -27,6 +29,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [showPDFExport, setShowPDFExport] = useState(false);
 
   // Avoid hydration mismatch
   useEffect(() => {
@@ -309,6 +312,28 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
                 )}
                 
                 <div className="border-t pt-4 mt-4">
+                  <p className="text-sm font-medium text-muted-foreground mb-3">Export & Print</p>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full mb-2"
+                    onClick={() => { setShowPDFExport(true); setMobileMenuOpen(false); }}
+                  >
+                    <FileDown className="h-4 w-4 mr-2" />
+                    Export PDF Report
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full mb-2"
+                    onClick={() => window.print()}
+                  >
+                    <Printer className="h-4 w-4 mr-2" />
+                    Print Page
+                  </Button>
+                </div>
+
+                <div className="border-t pt-4 mt-4">
                   <Button 
                     variant="outline" 
                     size="sm" 
@@ -362,6 +387,25 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             )}
           </Button>
           
+          {/* 3-Dots Menu with Export Options */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="hidden lg:flex">
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => setShowPDFExport(true)}>
+                <FileDown className="h-4 w-4 mr-2" />
+                Export PDF Report
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.print()}>
+                <Printer className="h-4 w-4 mr-2" />
+                Print Page
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           <Button variant="ghost" size="icon" className="hidden lg:flex" asChild>
             <Link to="/settings">
               <Settings className="w-4 h-4" />
@@ -398,6 +442,9 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
           )}
         </div>
       </nav>
+      
+      {/* PDF Export Dialog */}
+      <WeatherPDFExport isOpen={showPDFExport} onClose={() => setShowPDFExport(false)} />
     </header>
   );
 };
