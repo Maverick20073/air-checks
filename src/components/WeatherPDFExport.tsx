@@ -27,12 +27,10 @@ interface WeatherPDFExportProps {
 
 // Sample data - in production, this would come from your API
 const weatherData = [
-  { region: "North America", temp: 24, humidity: 60, wind: 12, aqi: 45 },
-  { region: "Europe", temp: 18, humidity: 70, wind: 8, aqi: 62 },
-  { region: "Asia", temp: 30, humidity: 75, wind: 15, aqi: 88 },
-  { region: "Africa", temp: 35, humidity: 40, wind: 10, aqi: 55 },
-  { region: "South America", temp: 28, humidity: 65, wind: 9, aqi: 42 },
-  { region: "Oceania", temp: 22, humidity: 55, wind: 14, aqi: 35 },
+  { country: "India", city: "Delhi", temp: 32, humidity: 70, wind: 12, aqi: 180 },
+  { country: "India", city: "Mumbai", temp: 29, humidity: 80, wind: 14, aqi: 95 },
+  { country: "USA", city: "New York", temp: 22, humidity: 65, wind: 10, aqi: 60 },
+  { country: "USA", city: "Los Angeles", temp: 25, humidity: 55, wind: 8, aqi: 72 },
 ];
 
 const getAQIColor = (aqi: number): string => {
@@ -192,13 +190,13 @@ export default function WeatherPDFExport({ isOpen, onClose }: WeatherPDFExportPr
           {/* Chart */}
           <div className="mb-8">
             <h2 className="text-lg font-semibold text-gray-800 mb-4">
-              Temperature & AQI by Region
+              Temperature & AQI by City
             </h2>
             <div style={{ width: "100%", height: 300 }}>
               <ResponsiveContainer>
                 <LineChart data={weatherData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="region" tick={{ fill: "#374151", fontSize: 12 }} />
+                  <XAxis dataKey="city" tick={{ fill: "#374151", fontSize: 12 }} />
                   <YAxis tick={{ fill: "#374151", fontSize: 12 }} />
                   <Tooltip 
                     contentStyle={{ 
@@ -232,13 +230,16 @@ export default function WeatherPDFExport({ isOpen, onClose }: WeatherPDFExportPr
           {/* Data Table */}
           <div className="mb-6">
             <h2 className="text-lg font-semibold text-gray-800 mb-4">
-              Regional Weather Data
+              City Weather Data
             </h2>
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-gray-100">
                   <th className="border border-gray-300 px-4 py-3 text-left font-semibold">
-                    Region
+                    Country
+                  </th>
+                  <th className="border border-gray-300 px-4 py-3 text-left font-semibold">
+                    City
                   </th>
                   <th className="border border-gray-300 px-4 py-3 text-center font-semibold">
                     Temp (°C)
@@ -261,10 +262,10 @@ export default function WeatherPDFExport({ isOpen, onClose }: WeatherPDFExportPr
                 {weatherData.map((row, i) => (
                   <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                     <td className="border border-gray-300 px-4 py-3 font-medium">
-                      {row.region}
+                      {row.country}
                     </td>
-                    <td className="border border-gray-300 px-4 py-3 text-center">
-                      {row.temp}°C
+                    <td className="border border-gray-300 px-4 py-3">
+                      {row.city}
                     </td>
                     <td className="border border-gray-300 px-4 py-3 text-center">
                       {row.humidity}%
