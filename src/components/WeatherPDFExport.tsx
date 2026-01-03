@@ -26,12 +26,18 @@ interface WeatherPDFExportProps {
 }
 
 // Sample data - in production, this would come from your API
-const weatherData = [
+const rawWeatherData = [
   { country: "India", city: "Delhi", temp: 32, humidity: 70, wind: 12, aqi: 180 },
   { country: "India", city: "Mumbai", temp: 29, humidity: 80, wind: 14, aqi: 95 },
   { country: "USA", city: "New York", temp: 22, humidity: 65, wind: 10, aqi: 60 },
   { country: "USA", city: "Los Angeles", temp: 25, humidity: 55, wind: 8, aqi: 72 },
 ];
+
+// Add combined label for chart
+const weatherData = rawWeatherData.map(d => ({
+  ...d,
+  label: `${d.city}, ${d.country}`
+}));
 
 const getAQIColor = (aqi: number): string => {
   if (aqi <= 50) return "#22c55e";
@@ -196,7 +202,7 @@ export default function WeatherPDFExport({ isOpen, onClose }: WeatherPDFExportPr
               <ResponsiveContainer>
                 <LineChart data={weatherData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="city" tick={{ fill: "#374151", fontSize: 12 }} />
+                  <XAxis dataKey="label" tick={{ fill: "#374151", fontSize: 11 }} />
                   <YAxis tick={{ fill: "#374151", fontSize: 12 }} />
                   <Tooltip 
                     contentStyle={{ 
