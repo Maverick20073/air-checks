@@ -1,7 +1,7 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
-import { Download, X, Loader2 } from "lucide-react";
+import { Download, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,25 +19,34 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { supabase } from "@/integrations/supabase/client";
 
 interface WeatherPDFExportProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-// Sample data - in production, this would come from your API
-const rawWeatherData = [
-  { country: "India", city: "Delhi", temp: 32, humidity: 70, wind: 12, aqi: 180 },
-  { country: "India", city: "Mumbai", temp: 29, humidity: 80, wind: 14, aqi: 95 },
-  { country: "USA", city: "New York", temp: 22, humidity: 65, wind: 10, aqi: 60 },
-  { country: "USA", city: "Los Angeles", temp: 25, humidity: 55, wind: 8, aqi: 72 },
-];
+interface CityWeatherData {
+  country: string;
+  city: string;
+  temp: number;
+  humidity: number;
+  wind: number;
+  aqi: number;
+  label: string;
+}
 
-// Add combined label for chart
-const weatherData = rawWeatherData.map(d => ({
-  ...d,
-  label: `${d.city}, ${d.country}`
-}));
+// Cities to fetch data for
+const citiesToFetch = [
+  { city: "Delhi", country: "India" },
+  { city: "Mumbai", country: "India" },
+  { city: "New York", country: "USA" },
+  { city: "Los Angeles", country: "USA" },
+  { city: "London", country: "UK" },
+  { city: "Tokyo", country: "Japan" },
+  { city: "Sydney", country: "Australia" },
+  { city: "Paris", country: "France" },
+];
 
 const getAQIColor = (aqi: number): string => {
   if (aqi <= 50) return "#22c55e";
@@ -58,6 +67,66 @@ const getAQILabel = (aqi: number): string => {
 export default function WeatherPDFExport({ isOpen, onClose }: WeatherPDFExportProps) {
   const reportRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [weatherData, setWeatherData] = useState<CityWeatherData[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchWeatherData = async () => {
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const results: CityWeatherData[] = [];
+      
+      // Fetch data for all cities in parallel
+      const promises = citiesToFetch.map(async ({ city, country }) => {
+        try {
+          const { data, error } = await supabase.functions.invoke('get-aqi', {
+            body: { city }
+          });
+          
+          if (error) {
+            console.error(`Error fetching data for ${city}:`, error);
+            return null;
+          }
+          
+          return {
+            country,
+            city,
+            temp: data?.weather?.temp ? Math.round(data.weather.temp) : 0,
+            humidity: data?.weather?.humidity || 0,
+            wind: data?.weather?.wind_speed ? Math.round(data.weather.wind_speed * 3.6) : 0, // Convert m/s to km/h
+            aqi: typeof data?.aqi === 'number' ? data.aqi : 0,
+            label: `${city}, ${country}`
+          };
+        } catch (err) {
+          console.error(`Error fetching data for ${city}:`, err);
+          return null;
+        }
+      });
+      
+      const responses = await Promise.all(promises);
+      
+      responses.forEach(data => {
+        if (data) {
+          results.push(data);
+        }
+      });
+      
+      setWeatherData(results);
+    } catch (err) {
+      console.error('Error fetching weather data:', err);
+      setError('Failed to fetch weather data. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen && weatherData.length === 0) {
+      fetchWeatherData();
+    }
+  }, [isOpen]);
 
   const exportPDF = async () => {
     if (!reportRef.current) return;
@@ -145,17 +214,25 @@ export default function WeatherPDFExport({ isOpen, onClose }: WeatherPDFExportPr
             <span>Global Weather & AQI Report</span>
             <div className="flex gap-2">
               <Button
+                onClick={fetchWeatherData}
+                variant="outline"
+                size="sm"
+                disabled={isLoading || isExporting}
+              >
+                <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+              </Button>
+              <Button
                 onClick={handlePrint}
                 variant="outline"
                 size="sm"
-                disabled={isExporting}
+                disabled={isExporting || isLoading || weatherData.length === 0}
               >
                 Print
               </Button>
               <Button
                 onClick={exportPDF}
                 size="sm"
-                disabled={isExporting}
+                disabled={isExporting || isLoading || weatherData.length === 0}
                 className="gap-2"
               >
                 {isExporting ? (
@@ -174,7 +251,26 @@ export default function WeatherPDFExport({ isOpen, onClose }: WeatherPDFExportPr
           </DialogTitle>
         </DialogHeader>
 
+        {/* Loading State */}
+        {isLoading && (
+          <div className="flex flex-col items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+            <p className="text-muted-foreground">Fetching real-time weather data...</p>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && !isLoading && (
+          <div className="flex flex-col items-center justify-center py-12">
+            <p className="text-destructive mb-4">{error}</p>
+            <Button onClick={fetchWeatherData} variant="outline">
+              Try Again
+            </Button>
+          </div>
+        )}
+
         {/* Report Content - Print Optimized */}
+        {!isLoading && !error && weatherData.length > 0 && (
         <div
           ref={reportRef}
           className="bg-white text-black p-6"
@@ -339,6 +435,7 @@ export default function WeatherPDFExport({ isOpen, onClose }: WeatherPDFExportPr
             </p>
           </div>
         </div>
+        )}
       </DialogContent>
     </Dialog>
   );
