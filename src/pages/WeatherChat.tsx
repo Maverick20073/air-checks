@@ -1,9 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -81,66 +79,64 @@ const WeatherChat = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-background/90 p-4 transition-all duration-300">
-      <div className="container max-w-4xl mx-auto">
-        <div className="mb-6">
+    <div className="lovable-ai-dashboard">
+      <div className="chat-container">
+        {/* Header */}
+        <div className="flex items-center gap-4 p-4 border-b border-border bg-background">
           <BackButton onClick={() => navigate(-1)} />
+          <h1 className="text-xl font-bold text-foreground">
+            🌤️ AQI & Weather AI Assistant
+          </h1>
         </div>
 
-        <h1 className="text-3xl font-bold text-center mb-6 text-foreground transition-colors duration-300">
-          🌤️ AQI & Weather AI Assistant
-        </h1>
-
-        <Card className="shadow-elegant transition-all duration-300">
-          <ScrollArea 
-            className="h-[60vh] p-4" 
-            ref={scrollAreaRef}
-          >
-            <div className="space-y-4">
-              {messages.map((message, index) => (
+        {/* Messages */}
+        <div className="chat-messages" ref={scrollAreaRef}>
+          <div className="max-w-4xl mx-auto space-y-4">
+            {messages.map((message, index) => (
+              <div
+                key={index}
+                className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
                 <div
-                  key={index}
-                  className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`max-w-[80%] p-3 rounded-lg whitespace-pre-line transition-all duration-300 ${
+                    message.type === 'user'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'bg-muted text-foreground shadow-sm'
+                  }`}
                 >
-                  <div
-                    className={`max-w-[80%] p-3 rounded-lg whitespace-pre-line transition-all duration-300 ${
-                      message.type === 'user'
-                        ? 'bg-primary text-primary-foreground ml-auto shadow-sm'
-                        : 'bg-muted text-foreground shadow-sm'
-                    }`}
-                  >
-                    {message.text}
-                  </div>
+                  {message.text}
                 </div>
-              ))}
-              {isLoading && (
-                <div className="flex items-center gap-2 text-primary transition-colors duration-300">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>AI is thinking...</span>
-                </div>
-              )}
-            </div>
-          </ScrollArea>
+              </div>
+            ))}
+            {isLoading && (
+              <div className="flex items-center gap-2 text-primary">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>AI is thinking...</span>
+              </div>
+            )}
+          </div>
+        </div>
 
-          <div className="p-4 border-t transition-colors duration-300 flex gap-2">
+        {/* Input */}
+        <div className="chat-input">
+          <div className="max-w-4xl mx-auto flex gap-2">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="E.g., 'Weather in Paris', 'Explain AQI', 'short: AQI Mumbai', 'long: Climate vs Weather'"
+              placeholder="E.g., 'Weather in Paris', 'Explain AQI', 'short: AQI Mumbai'"
               disabled={isLoading}
-              className="flex-1 transition-all duration-300"
+              className="flex-1"
             />
             <Button 
               onClick={handleSend} 
               disabled={isLoading || !input.trim()}
               size="icon"
-              className="transition-all duration-300"
             >
               <Send className="h-4 w-4" />
             </Button>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );
