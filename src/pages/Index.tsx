@@ -35,108 +35,111 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-air-quality">
+    <div className="lovable-ai-dashboard">
       <Header activeTab={activeTab} onTabChange={setActiveTab} />
       
-      <main className="container px-4 py-6 md:py-8">
-        {/* Location Search Section */}
-        <section className="mb-6 md:mb-8">
-          <LocationSearch onLocationSelect={handleLocationSelect} />
-        </section>
+      <main className="chat-container">
+        <div className="chat-messages">
+          <div className="max-w-7xl mx-auto px-4 py-6 md:py-8">
+            {/* Location Search Section */}
+            <section className="mb-6 md:mb-8">
+              <LocationSearch onLocationSelect={handleLocationSelect} />
+            </section>
 
-        {/* Main Content Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-7 gap-1 bg-card/50 border border-border/30 h-auto p-1">
-            <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
-              Overview
-            </TabsTrigger>
-            <TabsTrigger value="location" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
-              My Location
-            </TabsTrigger>
-            <TabsTrigger value="cities" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
-              World Cities
-            </TabsTrigger>
-            <TabsTrigger value="historical" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
-              Historical
-            </TabsTrigger>
-            <TabsTrigger value="alerts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
-              Alerts
-            </TabsTrigger>
-            <TabsTrigger value="health" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
-              Health
-            </TabsTrigger>
-            <TabsTrigger value="chatbot" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
-              AI Assistant
-            </TabsTrigger>
-          </TabsList>
+            {/* Main Content Tabs */}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-7 gap-1 bg-card/50 border border-border/30 h-auto p-1">
+                <TabsTrigger value="overview" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+                  Overview
+                </TabsTrigger>
+                <TabsTrigger value="location" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+                  My Location
+                </TabsTrigger>
+                <TabsTrigger value="cities" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+                  World Cities
+                </TabsTrigger>
+                <TabsTrigger value="historical" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+                  Historical
+                </TabsTrigger>
+                <TabsTrigger value="alerts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+                  Alerts
+                </TabsTrigger>
+                <TabsTrigger value="health" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+                  Health
+                </TabsTrigger>
+                <TabsTrigger value="chatbot" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm py-2">
+                  AI Assistant
+                </TabsTrigger>
+              </TabsList>
 
-          <TabsContent value="overview" className="space-y-8">
-            <SafetyScoreCard />
-            
-            {/* Location Comparison Quick Link */}
-            <div className="bg-card rounded-xl border border-border p-4 flex items-center justify-between flex-wrap gap-4">
-              <div>
-                <h3 className="font-semibold">Compare Locations</h3>
-                <p className="text-sm text-muted-foreground">Compare AQI, weather, and trends between two locations side-by-side</p>
+              <TabsContent value="overview" className="space-y-8">
+                <SafetyScoreCard />
+                
+                {/* Location Comparison Quick Link */}
+                <div className="bg-card rounded-xl border border-border p-4 flex items-center justify-between flex-wrap gap-4">
+                  <div>
+                    <h3 className="font-semibold">Compare Locations</h3>
+                    <p className="text-sm text-muted-foreground">Compare AQI, weather, and trends between two locations side-by-side</p>
+                  </div>
+                  <Link to="/compare">
+                    <Button variant="outline" className="gap-2">
+                      <ArrowLeftRight className="h-4 w-4" />
+                      Open Comparison
+                    </Button>
+                  </Link>
+                </div>
+                
+                <AirQualityMetrics 
+                  locationData={selectedLocationData} 
+                  environmentalData={environmentalData}
+                  isLoading={envLoading}
+                  error={envError}
+                />
+              </TabsContent>
+
+              <TabsContent value="location" className="space-y-8">
+                <SmartWeatherWidget />
+              </TabsContent>
+
+              <TabsContent value="cities" className="space-y-8">
+                <CityAQISelector />
+              </TabsContent>
+
+              <TabsContent value="historical" className="space-y-8">
+                <HistoricalChart 
+                  city={selectedLocationData?.name || "London"} 
+                  lat={selectedLocationData?.coordinates.lat}
+                  lon={selectedLocationData?.coordinates.lng}
+                />
+              </TabsContent>
+
+              <TabsContent value="alerts" className="space-y-8">
+                <AdvancedAlerts locationData={selectedLocationData} />
+              </TabsContent>
+
+              <TabsContent value="health" className="space-y-8">
+                <HealthRecommendations locationData={selectedLocationData} />
+              </TabsContent>
+
+              <TabsContent value="chatbot" className="space-y-8">
+                <WeatherAIAssistant />
+              </TabsContent>
+            </Tabs>
+
+            {/* Footer */}
+            <footer className="border-t border-border/30 mt-12 md:mt-16 py-6 md:py-8">
+              <div className="text-center text-muted-foreground">
+                <p className="text-xs sm:text-sm">
+                  © 2024 AirCheckNow. Real-time air quality monitoring for a healthier world.
+                </p>
+                <p className="text-xs mt-2">
+                  Data provided by environmental monitoring networks worldwide • Updated every 30 seconds
+                </p>
               </div>
-              <Link to="/compare">
-                <Button variant="outline" className="gap-2">
-                  <ArrowLeftRight className="h-4 w-4" />
-                  Open Comparison
-                </Button>
-              </Link>
-            </div>
-            
-            <AirQualityMetrics 
-              locationData={selectedLocationData} 
-              environmentalData={environmentalData}
-              isLoading={envLoading}
-              error={envError}
-            />
-          </TabsContent>
-
-          <TabsContent value="location" className="space-y-8">
-            <SmartWeatherWidget />
-          </TabsContent>
-
-          <TabsContent value="cities" className="space-y-8">
-            <CityAQISelector />
-          </TabsContent>
-
-          <TabsContent value="historical" className="space-y-8">
-            <HistoricalChart 
-              city={selectedLocationData?.name || "London"} 
-              lat={selectedLocationData?.coordinates.lat}
-              lon={selectedLocationData?.coordinates.lng}
-            />
-          </TabsContent>
-
-          <TabsContent value="alerts" className="space-y-8">
-            <AdvancedAlerts locationData={selectedLocationData} />
-          </TabsContent>
-
-          <TabsContent value="health" className="space-y-8">
-            <HealthRecommendations locationData={selectedLocationData} />
-          </TabsContent>
-
-          <TabsContent value="chatbot" className="space-y-8">
-            <WeatherAIAssistant />
-          </TabsContent>
-
-        </Tabs>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-border/30 mt-12 md:mt-16 py-6 md:py-8">
-        <div className="container px-4 text-center text-muted-foreground">
-          <p className="text-xs sm:text-sm">
-            © 2024 AirCheckNow. Real-time air quality monitoring for a healthier world.
-          </p>
-          <p className="text-xs mt-2">
-            Data provided by environmental monitoring networks worldwide • Updated every 30 seconds
-          </p>
+            </footer>
+          </div>
         </div>
-      </footer>
+      </main>
     </div>
   );
 };
