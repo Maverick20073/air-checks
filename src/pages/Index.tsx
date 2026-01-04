@@ -38,8 +38,8 @@ const Index = () => {
     <div className="lovable-ai-dashboard">
       <Header activeTab={activeTab} onTabChange={setActiveTab} />
       
-      <main className="chat-container">
-        <div className="chat-messages">
+      <main className="chat-container min-h-0">
+        <div className="chat-messages pb-20">
           <div className="max-w-7xl mx-auto px-4 py-6 md:py-8">
             {/* Location Search Section */}
             <section className="mb-6 md:mb-8">
@@ -130,7 +130,7 @@ const Index = () => {
       </main>
 
       {/* Sticky Footer */}
-      <footer className="sticky bottom-0 bg-background/95 backdrop-blur-sm border-t border-border py-3 px-4">
+      <footer className="fixed bottom-0 left-0 right-0 z-50 shrink-0 bg-background/95 backdrop-blur-sm border-t border-border py-3 px-4">
         <div className="max-w-7xl mx-auto text-center text-muted-foreground">
           <p className="text-xs sm:text-sm">
             © 2024 AirCheckNow. Real-time air quality monitoring for a healthier world.
