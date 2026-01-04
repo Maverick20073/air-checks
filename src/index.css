@@ -214,7 +214,7 @@
 
   /* Full-screen AI Dashboard */
   .lovable-ai-dashboard {
-    @apply w-screen h-screen m-0 p-0 flex flex-col bg-background;
+    @apply w-screen h-screen m-0 p-0 flex flex-col bg-background overflow-hidden;
   }
 
   .lovable-ai-dashboard > * {
@@ -222,14 +222,15 @@
   }
 
   .lovable-ai-dashboard .chat-container {
-    @apply flex flex-col flex-1 h-full;
+    /* Important: min-h-0 allows the inner scroll area to work within flex layouts */
+    @apply flex flex-col flex-1 min-h-0;
   }
 
   .lovable-ai-dashboard .chat-messages {
-    @apply flex-1 overflow-y-auto p-4;
+    @apply flex-1 overflow-y-auto p-4 min-h-0;
   }
 
   .lovable-ai-dashboard .chat-input {
-    @apply sticky bottom-0 bg-background border-t border-border p-3;
+    @apply sticky bottom-0 z-50 bg-background border-t border-border p-3;
   }
 }
