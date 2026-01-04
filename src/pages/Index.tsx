@@ -125,21 +125,18 @@ const Index = () => {
                 <WeatherAIAssistant />
               </TabsContent>
             </Tabs>
-
-            {/* Footer */}
-            <footer className="border-t border-border/30 mt-12 md:mt-16 py-6 md:py-8">
-              <div className="text-center text-muted-foreground">
-                <p className="text-xs sm:text-sm">
-                  © 2024 AirCheckNow. Real-time air quality monitoring for a healthier world.
-                </p>
-                <p className="text-xs mt-2">
-                  Data provided by environmental monitoring networks worldwide • Updated every 30 seconds
-                </p>
-              </div>
-            </footer>
           </div>
         </div>
       </main>
+
+      {/* Sticky Footer */}
+      <footer className="sticky bottom-0 bg-background/95 backdrop-blur-sm border-t border-border py-3 px-4">
+        <div className="max-w-7xl mx-auto text-center text-muted-foreground">
+          <p className="text-xs sm:text-sm">
+            © 2024 AirCheckNow. Real-time air quality monitoring for a healthier world.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 };
