@@ -212,7 +212,128 @@
     @apply bg-white/90 text-gray-800 dark:bg-black/80 dark:text-white;
   }
 
-  /* Full-screen AI Dashboard */
+  /* Professional Chat Layout - ChatGPT/Claude Style */
+  .chat-layout {
+    height: 100dvh;
+    height: 100vh; /* fallback */
+    @apply w-full flex flex-col bg-background overflow-hidden;
+  }
+
+  .chat-header {
+    @apply shrink-0 flex items-center gap-3 px-4 py-3 border-b border-border bg-background/95 backdrop-blur-sm;
+  }
+
+  .chat-header h1 {
+    @apply text-lg font-semibold text-foreground;
+  }
+
+  .chat-messages-container {
+    @apply flex-1 overflow-y-auto min-h-0;
+    scroll-behavior: smooth;
+  }
+
+  .chat-messages-inner {
+    @apply max-w-3xl mx-auto px-4 py-6 space-y-6;
+  }
+
+  /* Message Bubbles */
+  .chat-message {
+    @apply flex gap-3;
+    animation: message-appear 0.3s ease-out forwards;
+  }
+
+  .chat-message.user {
+    @apply flex-row-reverse;
+  }
+
+  .chat-message-avatar {
+    @apply shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium;
+  }
+
+  .chat-message-avatar.ai {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  .chat-message-avatar.user {
+    @apply bg-muted text-muted-foreground;
+  }
+
+  .chat-message-content {
+    @apply max-w-[85%] md:max-w-[70%] px-4 py-3 rounded-2xl text-sm leading-relaxed;
+  }
+
+  .chat-message.ai .chat-message-content {
+    @apply bg-muted text-foreground rounded-tl-md;
+  }
+
+  .chat-message.user .chat-message-content {
+    @apply bg-primary text-primary-foreground rounded-tr-md;
+  }
+
+  /* Typing Indicator */
+  .typing-indicator {
+    @apply flex items-center gap-1 px-0 py-0;
+  }
+
+  .typing-dot {
+    @apply w-2 h-2 rounded-full bg-muted-foreground/50;
+    animation: typing-bounce 1.4s ease-in-out infinite;
+  }
+
+  .typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  /* Input Area */
+  .chat-input-container {
+    @apply shrink-0 border-t border-border bg-background/95 backdrop-blur-sm;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  .chat-input-inner {
+    @apply max-w-3xl mx-auto px-4 py-3;
+  }
+
+  .chat-input-wrapper {
+    @apply flex items-end gap-2 bg-muted rounded-2xl px-4 py-2 border border-border focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20 transition-all;
+  }
+
+  .chat-input-field {
+    @apply flex-1 bg-transparent border-none outline-none resize-none text-sm text-foreground placeholder:text-muted-foreground min-h-[24px] max-h-[120px];
+    font-size: 16px; /* Prevents iOS zoom */
+  }
+
+  .chat-send-button {
+    @apply shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* Message appear animation */
+  @keyframes message-appear {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Typing bounce animation */
+  @keyframes typing-bounce {
+    0%, 60%, 100% {
+      transform: translateY(0);
+    }
+    30% {
+      transform: translateY(-4px);
+    }
+  }
+
+  /* Full-screen AI Dashboard (legacy support) */
   .lovable-ai-dashboard {
     @apply w-screen h-screen m-0 p-0 flex flex-col bg-background overflow-hidden;
   }
@@ -222,7 +343,6 @@
   }
 
   .lovable-ai-dashboard .chat-container {
-    /* Important: min-h-0 allows the inner scroll area to work within flex layouts */
     @apply flex flex-col flex-1 min-h-0;
   }
 
