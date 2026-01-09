@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeftRight } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeftRight, MessageSquare } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
@@ -122,7 +122,23 @@ const Index = () => {
               </TabsContent>
 
               <TabsContent value="chatbot" className="space-y-8">
-                <WeatherAIAssistant />
+                <div className="bg-card rounded-xl border border-border p-8 flex flex-col items-center justify-center text-center gap-4">
+                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                    <MessageSquare className="w-8 h-8 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-semibold mb-2">AI Weather Assistant</h3>
+                    <p className="text-muted-foreground max-w-md">
+                      Chat with our AI to get personalized weather and air quality insights, health recommendations, and more.
+                    </p>
+                  </div>
+                  <Link to="/weather-chat">
+                    <Button className="gap-2">
+                      <MessageSquare className="w-4 h-4" />
+                      Open AI Chat
+                    </Button>
+                  </Link>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
