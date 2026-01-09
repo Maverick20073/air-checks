@@ -1,11 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Send, Loader2 } from "lucide-react";
+import { Send, ArrowLeft, Bot, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import BackButton from "@/components/BackButton";
 
 interface Message {
   type: 'user' | 'ai';
@@ -17,19 +14,27 @@ const WeatherChat = () => {
   const [messages, setMessages] = useState<Message[]>([
     { 
       type: 'ai', 
-      text: "Hi! I'm your adaptive AQI & Weather AI. Ask simply for short answers, or explain for details.\n\nExamples:\n• 'Weather today' (short)\n• 'AQI in Mumbai' (medium)\n• 'Explain air quality components' (long)\n\nTip: Prefix with 'short:', 'medium:', or 'long:' to override automatic response length!" 
+      text: "Hi! I'm your AQI & Weather AI Assistant. Ask me anything about air quality, weather conditions, or environmental health.\n\nTry asking:\n• \"What's the air quality in Tokyo?\"\n• \"Is it safe to exercise outdoors today?\"\n• \"Explain PM2.5 and its health effects\"" 
     }
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
 
+  // Auto-scroll to bottom on new messages
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
+
+  // Auto-resize textarea
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.style.height = "24px";
+      inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
     }
-  }, [messages]);
+  }, [input]);
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
@@ -47,11 +52,7 @@ const WeatherChat = () => {
       if (error) throw error;
 
       if (data?.response) {
-        let responseText = data.response;
-        if (data.tier) {
-          responseText += `\n\n📏 Response tier: ${data.tier}`;
-        }
-        setMessages(prev => [...prev, { type: 'ai', text: responseText }]);
+        setMessages(prev => [...prev, { type: 'ai', text: data.response }]);
       } else {
         throw new Error('No response from AI');
       }
@@ -64,14 +65,14 @@ const WeatherChat = () => {
       });
       setMessages(prev => [...prev, { 
         type: 'ai', 
-        text: `Sorry, I couldn't process that request: ${error.message}. Try another city like 'London' or 'New York'.` 
+        text: "Sorry, I couldn't process that request. Please try again with a different question." 
       }]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -79,63 +80,91 @@ const WeatherChat = () => {
   };
 
   return (
-    <div className="lovable-ai-dashboard">
-      <div className="chat-container">
-        {/* Header */}
-        <div className="flex items-center gap-4 p-4 border-b border-border bg-background">
-          <BackButton onClick={() => navigate(-1)} />
-          <h1 className="text-xl font-bold text-foreground">
-            🌤️ AQI & Weather AI Assistant
-          </h1>
+    <div className="chat-layout">
+      {/* Header */}
+      <header className="chat-header">
+        <button 
+          onClick={() => navigate(-1)}
+          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+          aria-label="Go back"
+        >
+          <ArrowLeft className="w-5 h-5 text-foreground" />
+        </button>
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <Bot className="w-4 h-4 text-primary-foreground" />
+          </div>
+          <h1>AQI & Weather Assistant</h1>
         </div>
+      </header>
 
-        {/* Messages */}
-        <div className="chat-messages" ref={scrollAreaRef}>
-          <div className="max-w-4xl mx-auto space-y-4">
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-[80%] p-3 rounded-lg whitespace-pre-line transition-all duration-300 ${
-                    message.type === 'user'
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'bg-muted text-foreground shadow-sm'
-                  }`}
-                >
-                  {message.text}
+      {/* Messages */}
+      <div className="chat-messages-container">
+        <div className="chat-messages-inner">
+          {messages.map((message, index) => (
+            <div
+              key={index}
+              className={`chat-message ${message.type === 'user' ? 'user' : 'ai'}`}
+            >
+              <div className={`chat-message-avatar ${message.type}`}>
+                {message.type === 'ai' ? (
+                  <Bot className="w-4 h-4" />
+                ) : (
+                  <User className="w-4 h-4" />
+                )}
+              </div>
+              <div className="chat-message-content whitespace-pre-line">
+                {message.text}
+              </div>
+            </div>
+          ))}
+          
+          {/* Typing Indicator */}
+          {isLoading && (
+            <div className="chat-message ai">
+              <div className="chat-message-avatar ai">
+                <Bot className="w-4 h-4" />
+              </div>
+              <div className="chat-message-content">
+                <div className="typing-indicator">
+                  <div className="typing-dot" />
+                  <div className="typing-dot" />
+                  <div className="typing-dot" />
                 </div>
               </div>
-            ))}
-            {isLoading && (
-              <div className="flex items-center gap-2 text-primary">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>AI is thinking...</span>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
+          
+          <div ref={messagesEndRef} />
         </div>
+      </div>
 
-        {/* Input */}
-        <div className="chat-input">
-          <div className="max-w-4xl mx-auto flex gap-2">
-            <Input
+      {/* Input Area */}
+      <div className="chat-input-container">
+        <div className="chat-input-inner">
+          <div className="chat-input-wrapper">
+            <textarea
+              ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="E.g., 'Weather in Paris', 'Explain AQI', 'short: AQI Mumbai'"
+              onKeyDown={handleKeyDown}
+              placeholder="Ask anything..."
               disabled={isLoading}
-              className="flex-1"
+              className="chat-input-field"
+              rows={1}
             />
-            <Button 
+            <button 
               onClick={handleSend} 
               disabled={isLoading || !input.trim()}
-              size="icon"
+              className="chat-send-button"
+              aria-label="Send message"
             >
-              <Send className="h-4 w-4" />
-            </Button>
+              <Send className="w-4 h-4" />
+            </button>
           </div>
+          <p className="text-xs text-muted-foreground text-center mt-2">
+            Press Enter to send, Shift+Enter for new line
+          </p>
         </div>
       </div>
     </div>
