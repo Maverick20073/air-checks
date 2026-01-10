@@ -106,16 +106,19 @@ const WeatherChat = () => {
               key={index}
               className={`chat-message ${message.type === 'user' ? 'user' : 'ai'}`}
             >
-              <div className={`chat-message-avatar ${message.type}`}>
-                {message.type === 'ai' ? (
-                  <Bot className="w-4 h-4" />
-                ) : (
-                  <User className="w-4 h-4" />
-                )}
-              </div>
-              <div className="chat-message-content whitespace-pre-line">
+              {message.type === 'ai' && (
+                <div className="chat-message-avatar ai">
+                  <Bot className="w-3.5 h-3.5" />
+                </div>
+              )}
+              <div className="chat-message-content whitespace-pre-wrap">
                 {message.text}
               </div>
+              {message.type === 'user' && (
+                <div className="chat-message-avatar user">
+                  <User className="w-3.5 h-3.5" />
+                </div>
+              )}
             </div>
           ))}
           
@@ -123,7 +126,7 @@ const WeatherChat = () => {
           {isLoading && (
             <div className="chat-message ai">
               <div className="chat-message-avatar ai">
-                <Bot className="w-4 h-4" />
+                <Bot className="w-3.5 h-3.5" />
               </div>
               <div className="chat-message-content">
                 <div className="typing-indicator">
