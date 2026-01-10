@@ -212,10 +212,10 @@
     @apply bg-white/90 text-gray-800 dark:bg-black/80 dark:text-white;
   }
 
-  /* Professional Chat Layout - ChatGPT/Claude Style */
+  /* Chat Interface - ChatGPT/Gemini/Perplexity Style */
   .chat-layout {
     height: 100dvh;
-    height: 100vh; /* fallback */
+    height: 100vh;
     @apply w-full flex flex-col bg-background overflow-hidden;
   }
 
@@ -224,7 +224,7 @@
   }
 
   .chat-header h1 {
-    @apply text-lg font-semibold text-foreground;
+    @apply text-base font-semibold text-foreground;
   }
 
   .chat-messages-container {
@@ -233,10 +233,13 @@
   }
 
   .chat-messages-inner {
-    @apply max-w-3xl mx-auto px-4 py-6 space-y-6;
+    @apply max-w-3xl mx-auto px-4 py-6;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
   }
 
-  /* Message Bubbles */
+  /* Message Styles - Clean open layout like Gemini/ChatGPT */
   .chat-message {
     @apply flex gap-3;
     animation: message-appear 0.3s ease-out forwards;
@@ -247,32 +250,70 @@
   }
 
   .chat-message-avatar {
-    @apply shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium;
+    @apply shrink-0 w-7 h-7 rounded-full flex items-center justify-center;
+    margin-top: 2px;
   }
 
   .chat-message-avatar.ai {
-    @apply bg-primary text-primary-foreground;
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.7));
+    @apply text-primary-foreground;
   }
 
   .chat-message-avatar.user {
     @apply bg-muted text-muted-foreground;
   }
 
+  /* Content Styles - No bubble for AI, subtle bubble for user */
   .chat-message-content {
-    @apply max-w-[85%] md:max-w-[70%] px-4 py-3 rounded-2xl text-sm leading-relaxed;
+    @apply flex-1 text-[0.9375rem] leading-relaxed text-foreground;
   }
 
   .chat-message.ai .chat-message-content {
-    @apply bg-muted text-foreground rounded-tl-md;
+    @apply bg-transparent p-0;
   }
 
   .chat-message.user .chat-message-content {
-    @apply bg-primary text-primary-foreground rounded-tr-md;
+    @apply bg-muted px-4 py-3 rounded-2xl;
+    max-width: fit-content;
+  }
+
+  /* Typography for AI responses */
+  .chat-message.ai .chat-message-content p {
+    @apply mb-3;
+  }
+
+  .chat-message.ai .chat-message-content p:last-child {
+    @apply mb-0;
+  }
+
+  .chat-message.ai .chat-message-content ul,
+  .chat-message.ai .chat-message-content ol {
+    @apply my-3 pl-5;
+  }
+
+  .chat-message.ai .chat-message-content li {
+    @apply mb-2;
+  }
+
+  .chat-message.ai .chat-message-content code {
+    @apply bg-muted px-1.5 py-0.5 rounded text-sm font-mono;
+  }
+
+  .chat-message.ai .chat-message-content pre {
+    @apply bg-muted p-4 rounded-lg overflow-x-auto my-3;
+  }
+
+  .chat-message.ai .chat-message-content pre code {
+    @apply bg-transparent p-0;
+  }
+
+  .chat-message.ai .chat-message-content strong {
+    @apply font-semibold text-foreground;
   }
 
   /* Typing Indicator */
   .typing-indicator {
-    @apply flex items-center gap-1 px-0 py-0;
+    @apply flex items-center gap-1;
   }
 
   .typing-dot {
@@ -281,37 +322,56 @@
   }
 
   .typing-dot:nth-child(2) {
-    animation-delay: 0.2s;
+    animation-delay: 0.16s;
   }
 
   .typing-dot:nth-child(3) {
-    animation-delay: 0.4s;
+    animation-delay: 0.32s;
   }
 
-  /* Input Area */
+  /* Input Area - Clean bottom bar */
   .chat-input-container {
-    @apply shrink-0 border-t border-border bg-background/95 backdrop-blur-sm;
-    padding-bottom: env(safe-area-inset-bottom, 0);
+    @apply shrink-0 border-t border-border bg-background;
+    padding: 1rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 
   .chat-input-inner {
-    @apply max-w-3xl mx-auto px-4 py-3;
+    @apply max-w-3xl mx-auto;
   }
 
   .chat-input-wrapper {
-    @apply flex items-end gap-2 bg-muted rounded-2xl px-4 py-2 border border-border focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20 transition-all;
+    @apply flex items-end gap-3 bg-muted rounded-3xl px-4 py-2 border border-transparent transition-all;
+  }
+
+  .chat-input-wrapper:focus-within {
+    @apply border-primary/40;
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);
   }
 
   .chat-input-field {
-    @apply flex-1 bg-transparent border-none outline-none resize-none text-sm text-foreground placeholder:text-muted-foreground min-h-[24px] max-h-[120px];
-    font-size: 16px; /* Prevents iOS zoom */
+    @apply flex-1 bg-transparent border-none outline-none resize-none text-foreground placeholder:text-muted-foreground;
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 24px;
+    max-height: 150px;
+    padding: 0.25rem 0;
   }
 
   .chat-send-button {
-    @apply shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply shrink-0 w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-all;
   }
 
-  /* Message appear animation */
+  .chat-send-button:hover:not(:disabled) {
+    @apply bg-primary/90;
+    transform: scale(1.05);
+  }
+
+  .chat-send-button:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* Animations */
   @keyframes message-appear {
     from {
       opacity: 0;
@@ -323,17 +383,39 @@
     }
   }
 
-  /* Typing bounce animation */
   @keyframes typing-bounce {
-    0%, 60%, 100% {
-      transform: translateY(0);
+    0%, 80%, 100% {
+      transform: scale(0.6);
+      opacity: 0.4;
     }
-    30% {
-      transform: translateY(-4px);
+    40% {
+      transform: scale(1);
+      opacity: 1;
     }
   }
 
-  /* Full-screen AI Dashboard (legacy support) */
+  /* Mobile optimizations */
+  @media (max-width: 640px) {
+    .chat-messages-inner {
+      @apply px-3 py-4;
+      gap: 1.25rem;
+    }
+
+    .chat-message-avatar {
+      @apply w-6 h-6;
+    }
+
+    .chat-message-avatar svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .chat-message-content {
+      @apply text-sm;
+    }
+  }
+
+  /* Legacy AI Dashboard support */
   .lovable-ai-dashboard {
     @apply w-screen h-screen m-0 p-0 flex flex-col bg-background overflow-hidden;
   }
