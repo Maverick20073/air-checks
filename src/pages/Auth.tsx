@@ -5,12 +5,16 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
-import { Wind } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Wind, AlertCircle } from 'lucide-react';
 import { z } from 'zod';
 import { toast } from '@/hooks/use-toast';
 import BackButton from '@/components/BackButton';
 import { useNavigate } from 'react-router-dom';
+import { useRecaptcha } from '@/hooks/useRecaptcha';
+import { verifyRecaptchaToken } from '@/lib/recaptcha';
 
+// Validation schemas
 const emailSchema = z.string().trim().email({ message: "Invalid email address" }).max(255);
 const passwordSchema = z.string().min(6, { message: "Password must be at least 6 characters" }).max(100);
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
@@ -19,6 +23,10 @@ export default function Auth() {
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [recaptchaErrorMsg, setRecaptchaErrorMsg] = useState<string | null>(null);
+
+  // Initialize reCAPTCHA hook
+  const { executeRecaptcha, isLoaded, isEnabled, error: recaptchaError } = useRecaptcha();
 
   const [signInData, setSignInData] = useState({
     email: '',
@@ -31,13 +39,53 @@ export default function Auth() {
     fullName: '',
   });
 
+  /**
+   * Verify reCAPTCHA token before form submission
+   * Returns true if verification passes, false otherwise
+   */
+  const verifyRecaptcha = async (action: string): Promise<boolean> => {
+    setRecaptchaErrorMsg(null);
+
+    // Skip if reCAPTCHA not enabled
+    if (!isEnabled) return true;
+
+    if (!isLoaded) {
+      setRecaptchaErrorMsg("Security verification loading. Please wait and try again.");
+      return false;
+    }
+
+    try {
+      const token = await executeRecaptcha(action);
+      const verification = await verifyRecaptchaToken(token, action);
+
+      if (!verification.success) {
+        setRecaptchaErrorMsg(verification.error || "Security verification failed. Please try again.");
+        return false;
+      }
+
+      return true;
+    } catch (err) {
+      setRecaptchaErrorMsg(err instanceof Error ? err.message : "Verification failed");
+      return false;
+    }
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setRecaptchaErrorMsg(null);
 
     try {
+      // Validate inputs
       emailSchema.parse(signInData.email);
       passwordSchema.parse(signInData.password);
+
+      // Verify reCAPTCHA for sign-in (protects against credential stuffing)
+      const captchaValid = await verifyRecaptcha("signin");
+      if (!captchaValid) {
+        setLoading(false);
+        return;
+      }
 
       const { error } = await signIn(signInData.email, signInData.password);
       
@@ -64,11 +112,20 @@ export default function Auth() {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setRecaptchaErrorMsg(null);
 
     try {
+      // Validate inputs
       emailSchema.parse(signUpData.email);
       passwordSchema.parse(signUpData.password);
       nameSchema.parse(signUpData.fullName);
+
+      // Verify reCAPTCHA for sign-up (protects against spam registrations)
+      const captchaValid = await verifyRecaptcha("signup");
+      if (!captchaValid) {
+        setLoading(false);
+        return;
+      }
 
       const { error } = await signUp(signUpData.email, signUpData.password, signUpData.fullName);
       
@@ -116,6 +173,14 @@ export default function Auth() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {/* reCAPTCHA error alerts */}
+          {(recaptchaError || recaptchaErrorMsg) && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{recaptchaError || recaptchaErrorMsg}</AlertDescription>
+            </Alert>
+          )}
+
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">Sign In</TabsTrigger>
@@ -201,6 +266,31 @@ export default function Auth() {
               </form>
             </TabsContent>
           </Tabs>
+
+          {/* reCAPTCHA notice (required by Google ToS) */}
+          {isEnabled && (
+            <p className="text-xs text-muted-foreground text-center mt-4">
+              This site is protected by reCAPTCHA and the Google{" "}
+              <a 
+                href="https://policies.google.com/privacy" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="underline hover:text-primary"
+              >
+                Privacy Policy
+              </a>{" "}
+              and{" "}
+              <a 
+                href="https://policies.google.com/terms" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="underline hover:text-primary"
+              >
+                Terms of Service
+              </a>{" "}
+              apply.
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>
