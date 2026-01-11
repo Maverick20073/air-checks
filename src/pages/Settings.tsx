@@ -482,8 +482,8 @@ const Settings = () => {
           {t('resetToDefaults')}
         </Button>
       </div>
-      </div>
     </div>
+    </>
   );
 };
 
