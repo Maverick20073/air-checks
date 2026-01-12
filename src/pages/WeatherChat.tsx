@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Send, ArrowLeft, Bot, User } from "lucide-react";
+import { Send, ArrowLeft, Bot, User, Plus, Mic, MicOff, Paperclip } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 interface Message {
   type: 'user' | 'ai';
   text: string;
+  files?: string[];
 }
 
 // Convert messages to API format for conversation history
@@ -15,7 +16,9 @@ const convertToAPIFormat = (messages: Message[]) => {
     .filter(msg => msg.type !== 'ai' || !msg.text.includes("Hi! I'm your")) // Skip initial greeting
     .map(msg => ({
       role: msg.type === 'user' ? 'user' : 'assistant',
-      content: msg.text
+      content: msg.files?.length 
+        ? `${msg.text}\n[Uploaded files: ${msg.files.join(", ")}]`
+        : msg.text
     }));
 };
 
@@ -29,8 +32,12 @@ const WeatherChat = () => {
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
 
   // Auto-scroll to bottom on new messages
@@ -46,14 +53,95 @@ const WeatherChat = () => {
     }
   }, [input]);
 
-  const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+  // Initialize speech recognition
+  useEffect(() => {
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'en-US';
 
-    const userMessage = input.trim();
-    setInput("");
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setInput(prev => prev + (prev ? ' ' : '') + transcript);
+        setIsListening(false);
+      };
+
+      recognitionRef.current.onerror = () => {
+        setIsListening(false);
+        toast({
+          title: "Microphone Error",
+          description: "Could not access microphone. Please check permissions.",
+          variant: "destructive"
+        });
+      };
+
+      recognitionRef.current.onend = () => {
+        setIsListening(false);
+      };
+    }
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.abort();
+      }
+    };
+  }, [toast]);
+
+  // Handle file upload
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files?.length) return;
+
+    const fileNames = Array.from(files).map(f => f.name);
+    setUploadedFiles(prev => [...prev, ...fileNames]);
     
-    // Add user message to state
-    const newUserMessage: Message = { type: 'user', text: userMessage };
+    toast({
+      title: "Files Attached",
+      description: `${fileNames.length} file(s) ready to send`
+    });
+
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // Toggle microphone
+  const toggleMicrophone = () => {
+    if (!recognitionRef.current) {
+      toast({
+        title: "Not Supported",
+        description: "Speech recognition is not supported in your browser.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    } else {
+      recognitionRef.current.start();
+      setIsListening(true);
+    }
+  };
+
+  const handleSend = async () => {
+    if ((!input.trim() && !uploadedFiles.length) || isLoading) return;
+
+    const userMessage = input.trim() || (uploadedFiles.length ? "Please analyze these files" : "");
+    const currentFiles = [...uploadedFiles];
+    setInput("");
+    setUploadedFiles([]);
+    
+    // Add user message to state with files
+    const newUserMessage: Message = { 
+      type: 'user', 
+      text: userMessage,
+      files: currentFiles.length ? currentFiles : undefined
+    };
     setMessages(prev => [...prev, newUserMessage]);
     setIsLoading(true);
 
@@ -144,6 +232,16 @@ const WeatherChat = () => {
                 </div>
               )}
               <div className="chat-message-content whitespace-pre-wrap">
+                {message.files && message.files.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {message.files.map((file, idx) => (
+                      <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 bg-background/50 text-xs rounded">
+                        <Paperclip className="w-3 h-3" />
+                        {file}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {message.text}
               </div>
               {message.type === 'user' && (
@@ -177,7 +275,60 @@ const WeatherChat = () => {
       {/* Input Area */}
       <div className="chat-input-container">
         <div className="chat-input-inner">
+          {/* Uploaded files preview */}
+          {uploadedFiles.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-2 px-1">
+              {uploadedFiles.map((file, idx) => (
+                <span 
+                  key={idx} 
+                  className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary text-xs rounded-full"
+                >
+                  <Paperclip className="w-3 h-3" />
+                  {file}
+                  <button
+                    onClick={() => setUploadedFiles(prev => prev.filter((_, i) => i !== idx))}
+                    className="ml-1 hover:text-destructive"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          
           <div className="chat-input-wrapper">
+            {/* File upload button */}
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileUpload}
+              className="hidden"
+              multiple
+              accept="image/*,.pdf,.txt,.doc,.docx"
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isLoading}
+              className="p-2 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+              aria-label="Attach files"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+
+            {/* Microphone button */}
+            <button
+              onClick={toggleMicrophone}
+              disabled={isLoading}
+              className={`p-2 rounded-full transition-colors ${
+                isListening 
+                  ? 'bg-destructive text-destructive-foreground animate-pulse' 
+                  : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+              }`}
+              aria-label={isListening ? "Stop listening" : "Start voice input"}
+            >
+              {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            </button>
+
             <textarea
               ref={inputRef}
               value={input}
@@ -190,7 +341,7 @@ const WeatherChat = () => {
             />
             <button 
               onClick={handleSend} 
-              disabled={isLoading || !input.trim()}
+              disabled={isLoading || (!input.trim() && !uploadedFiles.length)}
               className="chat-send-button"
               aria-label="Send message"
             >
@@ -198,7 +349,7 @@ const WeatherChat = () => {
             </button>
           </div>
           <p className="text-xs text-muted-foreground text-center mt-2">
-            Press Enter to send, Shift+Enter for new line
+            {isListening ? "🎤 Listening..." : "Press Enter to send, Shift+Enter for new line"}
           </p>
         </div>
       </div>
