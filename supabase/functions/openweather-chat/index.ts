@@ -55,7 +55,7 @@ serve(async (req) => {
   }
 
   try {
-    const { query } = await req.json();
+    const { query, messages: conversationHistory } = await req.json();
     
     const OPENWEATHER_API_KEY = Deno.env.get('OPENWEATHER_API_KEY');
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -64,9 +64,14 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
+    // Get the latest user message (either from query or last message in history)
+    const latestQuery = query || (conversationHistory?.length > 0 
+      ? conversationHistory[conversationHistory.length - 1]?.content 
+      : '');
+
     // Try to extract city and fetch weather data if a city is mentioned
     let weatherContext = '';
-    const extractedCity = extractCityFromQuery(query);
+    const extractedCity = extractCityFromQuery(latestQuery);
     
     if (extractedCity && OPENWEATHER_API_KEY) {
       try {
@@ -101,22 +106,55 @@ serve(async (req) => {
       }
     }
 
-    // Build the AI prompt with context
-    const systemPrompt = `You are a friendly and knowledgeable AI assistant specialized in weather, air quality (AQI), and environmental health. You help users understand:
+    // Build the AI prompt with context - now supports general knowledge too
+    const systemPrompt = `You are a smart and friendly AI assistant integrated into a weather monitoring website. You can answer weather-related questions AND general knowledge questions. You should remember conversation context and continue topics naturally.
+
+Your primary expertise includes:
 - Current weather conditions and forecasts
 - Air Quality Index (AQI) readings and what they mean for health
 - How weather and pollution affect outdoor activities, health, and daily life
 - Climate and environmental topics
 
+But you can also help with:
+- General knowledge questions
+- Explanations and learning
+- Calculations and conversions
+- Creative tasks and brainstorming
+- Any other questions the user might have
+
 Guidelines:
 - Be conversational, helpful, and concise
-- Use emojis sparingly to make responses engaging (🌤️ ☀️ 🌧️ 💨 🌫️)
+- Remember and reference previous messages in the conversation
+- Use emojis sparingly to make responses engaging (🌤️ ☀️ 🌧️ 💨 🌫️ 💡 ✨)
 - If weather/AQI data is provided, use it to give specific, accurate answers
-- If no specific location is mentioned, you can ask which city they want to know about
+- If the user asks about weather without specifying a location, ask which city they want to know about
 - Provide health recommendations when discussing poor air quality
 - Keep responses focused and avoid unnecessary filler
+- Be natural and personable
 
-${weatherContext ? `You have access to the following real-time data:${weatherContext}` : 'No specific weather data was requested. Answer based on your general knowledge or ask which city the user wants information about.'}`;
+${weatherContext ? `You have access to the following real-time data:${weatherContext}` : ''}`;
+
+    // Build messages array with conversation history
+    const aiMessages: Array<{ role: string; content: string }> = [
+      { role: 'system', content: systemPrompt }
+    ];
+
+    // Add conversation history if provided
+    if (conversationHistory && Array.isArray(conversationHistory)) {
+      for (const msg of conversationHistory) {
+        if (msg.role && msg.content) {
+          aiMessages.push({
+            role: msg.role === 'ai' ? 'assistant' : msg.role,
+            content: msg.content
+          });
+        }
+      }
+    } else if (query) {
+      // Fallback: just add the single query
+      aiMessages.push({ role: 'user', content: query });
+    }
+
+    console.log('Sending messages to AI:', aiMessages.length, 'messages');
 
     // Call Lovable AI Gateway
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -127,10 +165,7 @@ ${weatherContext ? `You have access to the following real-time data:${weatherCon
       },
       body: JSON.stringify({
         model: 'google/gemini-3-flash-preview',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: query }
-        ],
+        messages: aiMessages,
         max_tokens: 1000,
       }),
     });
