@@ -9,12 +9,22 @@ interface Message {
   text: string;
 }
 
+// Convert messages to API format for conversation history
+const convertToAPIFormat = (messages: Message[]) => {
+  return messages
+    .filter(msg => msg.type !== 'ai' || !msg.text.includes("Hi! I'm your")) // Skip initial greeting
+    .map(msg => ({
+      role: msg.type === 'user' ? 'user' : 'assistant',
+      content: msg.text
+    }));
+};
+
 const WeatherChat = () => {
   const navigate = useNavigate();
   const [messages, setMessages] = useState<Message[]>([
     { 
       type: 'ai', 
-      text: "Hi! I'm your AQI & Weather AI Assistant. Ask me anything about air quality, weather conditions, or environmental health.\n\nTry asking:\n• \"What's the air quality in Tokyo?\"\n• \"Is it safe to exercise outdoors today?\"\n• \"Explain PM2.5 and its health effects\"" 
+      text: "Hi! I'm your Smart AI Assistant. Ask me anything about weather, air quality, or any general questions!\n\nTry asking:\n• \"What's the weather in Tokyo?\"\n• \"Explain quantum physics simply\"\n• \"What's 15% of 847?\"" 
     }
   ]);
   const [input, setInput] = useState("");
@@ -41,18 +51,40 @@ const WeatherChat = () => {
 
     const userMessage = input.trim();
     setInput("");
-    setMessages(prev => [...prev, { type: 'user', text: userMessage }]);
+    
+    // Add user message to state
+    const newUserMessage: Message = { type: 'user', text: userMessage };
+    setMessages(prev => [...prev, newUserMessage]);
     setIsLoading(true);
 
     try {
+      // Build conversation history including the new message
+      const conversationHistory = [
+        ...convertToAPIFormat(messages),
+        { role: 'user', content: userMessage }
+      ];
+
+      console.log('Sending conversation with', conversationHistory.length, 'messages');
+
       const { data, error } = await supabase.functions.invoke('openweather-chat', {
-        body: { query: userMessage }
+        body: { messages: conversationHistory }
       });
 
-      if (error) throw error;
+      if (error) {
+        // Handle rate limit and payment errors
+        if (error.message?.includes('429') || error.message?.includes('Rate limit')) {
+          throw new Error('Rate limit exceeded. Please wait a moment and try again.');
+        }
+        if (error.message?.includes('402') || error.message?.includes('credits')) {
+          throw new Error('AI credits depleted. Please contact support.');
+        }
+        throw error;
+      }
 
       if (data?.response) {
         setMessages(prev => [...prev, { type: 'ai', text: data.response }]);
+      } else if (data?.error) {
+        throw new Error(data.error);
       } else {
         throw new Error('No response from AI');
       }
@@ -65,7 +97,7 @@ const WeatherChat = () => {
       });
       setMessages(prev => [...prev, { 
         type: 'ai', 
-        text: "Sorry, I couldn't process that request. Please try again with a different question." 
+        text: "Sorry, I couldn't process that request. Please try again." 
       }]);
     } finally {
       setIsLoading(false);
@@ -94,7 +126,7 @@ const WeatherChat = () => {
           <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
             <Bot className="w-4 h-4 text-primary-foreground" />
           </div>
-          <h1>AQI & Weather Assistant</h1>
+          <h1>Smart AI Assistant</h1>
         </div>
       </header>
 
