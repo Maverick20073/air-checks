@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Loader2, MapPin, Wind, Cloud, CloudRain, Thermometer, Layers, Search, Moon, Sun, Monitor } from "lucide-react";
+import { Loader2, MapPin, Wind, Cloud, CloudRain, Thermometer, Layers, Search, Moon, Sun, Monitor, Navigation, LocateFixed } from "lucide-react";
 import { worldCities } from "@/data/worldCities";
 
 interface CityData {
@@ -48,6 +48,9 @@ const MapView = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredCities, setFilteredCities] = useState<typeof worldCities>([]);
   const [showAutocomplete, setShowAutocomplete] = useState(false);
+  const [locatingUser, setLocatingUser] = useState(false);
+  const userLocationMarkerRef = useRef<L.Marker | null>(null);
+  const userLocationCircleRef = useRef<L.Circle | null>(null);
   const [clickedLocationData, setClickedLocationData] = useState<{
     aqi?: number;
     aqiComponents?: any;
@@ -376,6 +379,112 @@ const MapView = () => {
     }
   };
 
+  const goToMyLocation = () => {
+    if (!navigator.geolocation) {
+      toast({ title: "Error", description: "Geolocation is not supported by your browser", variant: "destructive" });
+      return;
+    }
+
+    setLocatingUser(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+
+        if (!map.current) { setLocatingUser(false); return; }
+
+        // Remove previous user location markers
+        if (userLocationMarkerRef.current) {
+          map.current.removeLayer(userLocationMarkerRef.current);
+        }
+        if (userLocationCircleRef.current) {
+          map.current.removeLayer(userLocationCircleRef.current);
+        }
+
+        // Fly to user location like Google Maps
+        map.current.flyTo([latitude, longitude], 15, {
+          duration: 2,
+          easeLinearity: 0.25,
+        });
+
+        // Add accuracy circle
+        userLocationCircleRef.current = L.circle([latitude, longitude], {
+          radius: accuracy,
+          color: 'hsl(220, 90%, 56%)',
+          fillColor: 'hsl(220, 90%, 56%)',
+          fillOpacity: 0.1,
+          weight: 1,
+        }).addTo(map.current);
+
+        // Add pulsing blue dot marker
+        const pulsingIcon = L.divIcon({
+          className: 'user-location-marker',
+          html: `<div style="
+            position: relative;
+            width: 20px;
+            height: 20px;
+          ">
+            <div style="
+              position: absolute;
+              inset: 0;
+              border-radius: 50%;
+              background: hsl(220, 90%, 56%);
+              opacity: 0.3;
+              animation: location-pulse 2s ease-out infinite;
+            "></div>
+            <div style="
+              position: absolute;
+              top: 4px; left: 4px;
+              width: 12px;
+              height: 12px;
+              border-radius: 50%;
+              background: hsl(220, 90%, 56%);
+              border: 2.5px solid white;
+              box-shadow: 0 0 8px hsl(220, 90%, 56%, 0.6);
+            "></div>
+          </div>`,
+          iconSize: [20, 20],
+          iconAnchor: [10, 10],
+        });
+
+        userLocationMarkerRef.current = L.marker([latitude, longitude], { icon: pulsingIcon })
+          .addTo(map.current)
+          .bindPopup(`<div style="text-align:center; padding:4px; color:#000;">
+            <div style="font-weight:600; font-size:14px; margin-bottom:2px;">📍 Your Location</div>
+            <div style="font-size:12px; color:#666;">${latitude.toFixed(5)}, ${longitude.toFixed(5)}</div>
+          </div>`);
+
+        // Fetch AQI data for user location
+        try {
+          const { data, error } = await supabase.functions.invoke("get-aqi", {
+            body: { lat: latitude, lon: longitude },
+          });
+          if (!error && data) {
+            setClickedLocationData({
+              aqi: typeof data.aqi === 'number' ? data.aqi : 0,
+              aqiComponents: data.aqiComponents,
+              temp: data.weather?.temp || 0,
+              weather: data.weather?.description || "N/A",
+              humidity: data.weather?.humidity || 0,
+              lat: latitude,
+              lon: longitude,
+            });
+          }
+        } catch (err) {
+          console.error('Error fetching location AQI:', err);
+        }
+
+        setLocatingUser(false);
+        toast({ title: "Location found", description: "Zoomed to your current location" });
+      },
+      (error) => {
+        setLocatingUser(false);
+        toast({ title: "Location error", description: error.message, variant: "destructive" });
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/30 p-4 md:p-6">
       <div className="container mx-auto max-w-7xl">
@@ -393,7 +502,22 @@ const MapView = () => {
               </p>
             </div>
             
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              {/* My Location Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={goToMyLocation}
+                disabled={locatingUser}
+                className="flex items-center gap-2 rounded-full"
+              >
+                {locatingUser ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <LocateFixed className="h-4 w-4" />
+                )}
+                <span className="hidden sm:inline">My Location</span>
+              </Button>
               {/* Theme Toggle */}
               <Select value={theme} onValueChange={setTheme}>
                 <SelectTrigger className="w-[140px]">
