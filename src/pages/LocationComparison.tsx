@@ -57,19 +57,19 @@ const LocationComparison = () => {
   const hasComparisonData = comparisonA && comparisonB;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 md:pb-0">
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="container mx-auto px-4 flex h-14 sm:h-16 items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <Link to="/">
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9 shrink-0">
+                <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </Link>
-            <div>
-              <h1 className="text-xl font-bold">Location Comparison</h1>
-              <p className="text-sm text-muted-foreground">Compare AQI & weather between two locations</p>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-bold truncate">Location Comparison</h1>
+              <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">Compare AQI & weather between two locations</p>
             </div>
           </div>
           {hasComparisonData && (
@@ -83,10 +83,10 @@ const LocationComparison = () => {
         </div>
       </header>
 
-      <main className="container py-6 space-y-6">
+      <main className="container mx-auto px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
         {/* Location Selectors */}
-        <div className="bg-card rounded-xl border border-border p-6">
-          <div className="grid grid-cols-1 md:grid-cols-[1fr,auto,1fr] gap-4 items-end">
+        <div className="bg-card rounded-xl border border-border p-4 sm:p-6">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr,auto,1fr] gap-3 sm:gap-4 items-end">
             <LocationSelector
               label="Location A"
               selectedLocation={locationA}

@@ -486,90 +486,59 @@ const MapView = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/30 p-4 md:p-6">
+    <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/30 px-3 py-4 md:p-6 pb-24 md:pb-6">
       <div className="container mx-auto max-w-7xl">
-        <div className="mb-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1 flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-primary/10">
-                  <MapPin className="h-6 w-6 text-primary" />
+        <div className="mb-4 md:mb-6">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground flex items-center gap-2">
+                <div className="p-1.5 sm:p-2 rounded-xl bg-primary/10">
+                  <MapPin className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
-                Global Weather & AQI Map
+                <span className="truncate">Global AQI Map</span>
               </h1>
-              <p className="text-sm text-muted-foreground ml-[52px]">
-                Real-time air quality and weather conditions worldwide
-              </p>
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToMyLocation}
+                  disabled={locatingUser}
+                  className="flex items-center gap-1.5 rounded-full h-8 sm:h-9 px-2.5 sm:px-3"
+                >
+                  {locatingUser ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LocateFixed className="h-4 w-4" />
+                  )}
+                  <span className="hidden sm:inline text-xs sm:text-sm">My Location</span>
+                </Button>
+                <Select value={theme} onValueChange={setTheme}>
+                  <SelectTrigger className="w-9 sm:w-[130px] h-8 sm:h-9 [&>span]:hidden sm:[&>span]:inline">
+                    <div className="flex items-center gap-2">
+                      {getThemeIcon()}
+                      <span className="hidden sm:inline"><SelectValue placeholder="Theme" /></span>
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="light">Light</SelectItem>
+                    <SelectItem value="dark">Dark</SelectItem>
+                    <SelectItem value="system">System</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             
-            <div className="flex items-center gap-2">
-              {/* My Location Button */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={goToMyLocation}
-                disabled={locatingUser}
-                className="flex items-center gap-2 rounded-full"
-              >
-                {locatingUser ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <LocateFixed className="h-4 w-4" />
-                )}
-                <span className="hidden sm:inline">My Location</span>
-              </Button>
-              {/* Theme Toggle */}
-              <Select value={theme} onValueChange={setTheme}>
-                <SelectTrigger className="w-[140px]">
-                  <div className="flex items-center gap-2">
-                    {getThemeIcon()}
-                    <SelectValue placeholder="Theme" />
-                  </div>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="light">
-                    <div className="flex items-center gap-2">
-                      <Sun className="h-4 w-4" />
-                      Light
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="dark">
-                    <div className="flex items-center gap-2">
-                      <Moon className="h-4 w-4" />
-                      Dark
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="system">
-                    <div className="flex items-center gap-2">
-                      <Monitor className="h-4 w-4" />
-                      System
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              
-              {/* Location Picker */}
-              <div className="relative w-full md:w-96">
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        type="text"
-                        placeholder="Search for a city..."
-                        value={searchQuery}
-                        onChange={(e) => handleSearch(e.target.value)}
-                        onFocus={() => searchQuery.length > 1 && setShowAutocomplete(true)}
-                        className="pl-10"
-                      />
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Pick any place worldwide—dashboard updates in real-time.</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+            {/* Search bar - full width on mobile */}
+            <div className="relative w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search for a city..."
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                onFocus={() => searchQuery.length > 1 && setShowAutocomplete(true)}
+                className="pl-10 h-9"
+              />
               
               {/* Autocomplete Dropdown */}
               {showAutocomplete && filteredCities.length > 0 && (
@@ -591,14 +560,13 @@ const MapView = () => {
                   </div>
                 </Card>
               )}
-              </div>
             </div>
           </div>
         </div>
 
         {/* View Toggle */}
-        <Card className="mb-4 p-3 border-border/60 shadow-sm">
-          <div className="flex flex-wrap gap-2">
+        <Card className="mb-3 md:mb-4 p-2.5 md:p-3 border-border/60 shadow-sm">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             <Button
               variant={activeView === 'heatmap' ? 'default' : 'ghost'}
               onClick={() => toggleView('heatmap')}
@@ -621,12 +589,12 @@ const MapView = () => {
         </Card>
 
         {/* Weather Layer Controls */}
-        <Card className="mb-4 p-4 border-border/60 shadow-sm">
-          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-foreground/80 uppercase tracking-wide">
+        <Card className="mb-3 md:mb-4 p-3 md:p-4 border-border/60 shadow-sm">
+          <h3 className="text-xs sm:text-sm font-semibold mb-2 sm:mb-3 flex items-center gap-2 text-foreground/80 uppercase tracking-wide">
             <Layers className="h-4 w-4 text-primary" />
             Layers
           </h3>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1 sm:gap-1.5">
             {[
               { key: 'clouds', label: 'Clouds', icon: <Cloud className="h-3.5 w-3.5" /> },
               { key: 'precipitation', label: 'Rain', icon: <CloudRain className="h-3.5 w-3.5" /> },
@@ -729,10 +697,10 @@ const MapView = () => {
           </TooltipProvider>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-          {/* Sidebar with city list */}
-          <div className="lg:col-span-1">
-            <Card className="p-4 h-[calc(100vh-200px)] overflow-y-auto border-border/60 shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 md:gap-4">
+          {/* Sidebar with city list - horizontal scroll on mobile, vertical on desktop */}
+          <div className="lg:col-span-1 order-2 lg:order-1">
+            <Card className="p-3 md:p-4 max-h-48 lg:max-h-none lg:h-[calc(100vh-200px)] overflow-y-auto border-border/60 shadow-sm">
               <h2 className="text-sm font-semibold mb-3 flex items-center gap-2 text-foreground/80 uppercase tracking-wide">
                 <Wind className="h-4 w-4 text-primary" />
                 Cities
@@ -774,8 +742,8 @@ const MapView = () => {
           </div>
 
           {/* Map */}
-          <div className="lg:col-span-3">
-            <Card className="p-0 overflow-hidden h-[calc(100vh-200px)] relative border-border/60 shadow-md rounded-xl">
+          <div className="lg:col-span-3 order-1 lg:order-2">
+            <Card className="p-0 overflow-hidden h-[50vh] sm:h-[60vh] lg:h-[calc(100vh-200px)] relative border-border/60 shadow-md rounded-xl">
               {loading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
                   <div className="text-center">
@@ -790,9 +758,9 @@ const MapView = () => {
         </div>
 
         {/* Legend */}
-        <Card className="mt-4 p-4 border-border/60 shadow-sm">
-          <h3 className="text-sm font-semibold mb-3 text-foreground/80 uppercase tracking-wide">AQI Legend</h3>
-          <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+        <Card className="mt-3 md:mt-4 p-3 md:p-4 border-border/60 shadow-sm">
+          <h3 className="text-xs sm:text-sm font-semibold mb-2 sm:mb-3 text-foreground/80 uppercase tracking-wide">AQI Legend</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 sm:gap-3">
             {[
               { label: "Good", range: "0-50", color: "#22c55e", bg: "bg-emerald-500/10" },
               { label: "Moderate", range: "51-100", color: "#eab308", bg: "bg-amber-500/10" },
