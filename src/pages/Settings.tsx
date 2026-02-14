@@ -93,16 +93,18 @@ const Settings = () => {
     <>
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-8">
-          <h1 className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-            {t('settingsTitle')}
-          </h1>
-          <p className="text-muted-foreground">
-            {t('settingsDescription')}
-          </p>
-        </div>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              {t('settingsTitle')}
+            </h1>
+            <p className="text-sm sm:text-base text-muted-foreground mt-1">
+              {t('settingsDescription')}
+            </p>
+          </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Notifications */}
         <Card>
           <CardHeader>
@@ -474,14 +476,16 @@ const Settings = () => {
       </div>
 
       {/* Action Buttons */}
-      <div className="flex justify-center gap-4 pt-6">
-        <Button onClick={handleSave} className="bg-gradient-primary">
+      <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4 pt-6">
+        <Button onClick={handleSave} className="bg-gradient-primary w-full sm:w-auto">
           {t('saveSettings')}
         </Button>
-        <Button variant="outline" onClick={handleReset}>
+        <Button variant="outline" onClick={handleReset} className="w-full sm:w-auto">
           {t('resetToDefaults')}
         </Button>
       </div>
+    </div>
+    </div>
     </div>
     </>
   );
