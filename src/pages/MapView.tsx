@@ -72,12 +72,12 @@ const MapView = () => {
   };
 
   const getAQIColor = (aqi: number) => {
-    if (aqi <= 50) return "#00e400"; // Good - green
-    if (aqi <= 100) return "#ffff00"; // Moderate - yellow
-    if (aqi <= 150) return "#ff7e00"; // Unhealthy for sensitive - orange
-    if (aqi <= 200) return "#ff0000"; // Unhealthy - red
-    if (aqi <= 300) return "#8f3f97"; // Very unhealthy - purple
-    return "#7e0023"; // Hazardous - maroon
+    if (aqi <= 50) return "#22c55e";   // Good - emerald green
+    if (aqi <= 100) return "#eab308";  // Moderate - amber
+    if (aqi <= 150) return "#f97316";  // Unhealthy for sensitive - orange
+    if (aqi <= 200) return "#ef4444";  // Unhealthy - red
+    if (aqi <= 300) return "#a855f7";  // Very unhealthy - violet
+    return "#991b1b";                  // Hazardous - deep crimson
   };
 
   const getAQILabel = (aqi: number) => {
@@ -377,16 +377,18 @@ const MapView = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4">
+    <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/30 p-4 md:p-6">
       <div className="container mx-auto max-w-7xl">
         <div className="mb-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-foreground mb-2 flex items-center gap-2">
-                <MapPin className="h-8 w-8 text-primary" />
+              <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1 flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-primary/10">
+                  <MapPin className="h-6 w-6 text-primary" />
+                </div>
                 Global Weather & AQI Map
               </h1>
-              <p className="text-muted-foreground">
+              <p className="text-sm text-muted-foreground ml-[52px]">
                 Real-time air quality and weather conditions worldwide
               </p>
             </div>
@@ -471,20 +473,22 @@ const MapView = () => {
         </div>
 
         {/* View Toggle */}
-        <Card className="mb-4 p-4">
+        <Card className="mb-4 p-3 border-border/60 shadow-sm">
           <div className="flex flex-wrap gap-2">
             <Button
-              variant={activeView === 'heatmap' ? 'default' : 'outline'}
+              variant={activeView === 'heatmap' ? 'default' : 'ghost'}
               onClick={() => toggleView('heatmap')}
-              className="flex items-center gap-2"
+              className={`flex items-center gap-2 ${activeView === 'heatmap' ? '' : 'text-muted-foreground hover:text-foreground'}`}
+              size="sm"
             >
               <Layers className="h-4 w-4" />
               Heatmap View
             </Button>
             <Button
-              variant={activeView === 'cities' ? 'default' : 'outline'}
+              variant={activeView === 'cities' ? 'default' : 'ghost'}
               onClick={() => toggleView('cities')}
-              className="flex items-center gap-2"
+              className={`flex items-center gap-2 ${activeView === 'cities' ? '' : 'text-muted-foreground hover:text-foreground'}`}
+              size="sm"
             >
               <MapPin className="h-4 w-4" />
               Cities View
@@ -493,79 +497,38 @@ const MapView = () => {
         </Card>
 
         {/* Weather Layer Controls */}
-        <Card className="mb-4 p-4">
-          <h3 className="font-semibold mb-3 flex items-center gap-2">
-            <Layers className="h-5 w-5 text-primary" />
-            Weather & Pollution Layers
+        <Card className="mb-4 p-4 border-border/60 shadow-sm">
+          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-foreground/80 uppercase tracking-wide">
+            <Layers className="h-4 w-4 text-primary" />
+            Layers
           </h3>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant={activeLayers.includes('clouds') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('clouds')}
-              size="sm"
-            >
-              <Cloud className="h-4 w-4 mr-1" />
-              Clouds
-            </Button>
-            <Button
-              variant={activeLayers.includes('precipitation') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('precipitation')}
-              size="sm"
-            >
-              <CloudRain className="h-4 w-4 mr-1" />
-              Precipitation
-            </Button>
-            <Button
-              variant={activeLayers.includes('temperature') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('temperature')}
-              size="sm"
-            >
-              <Thermometer className="h-4 w-4 mr-1" />
-              Temperature
-            </Button>
-            <Button
-              variant={activeLayers.includes('wind') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('wind')}
-              size="sm"
-            >
-              <Wind className="h-4 w-4 mr-1" />
-              Wind
-            </Button>
-            <Button
-              variant={activeLayers.includes('pm25') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('pm25')}
-              size="sm"
-            >
-              PM2.5
-            </Button>
-            <Button
-              variant={activeLayers.includes('no2') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('no2')}
-              size="sm"
-            >
-              NO₂
-            </Button>
-            <Button
-              variant={activeLayers.includes('so2') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('so2')}
-              size="sm"
-            >
-              SO₂
-            </Button>
-            <Button
-              variant={activeLayers.includes('ozone') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('ozone')}
-              size="sm"
-            >
-              O₃
-            </Button>
-            <Button
-              variant={activeLayers.includes('aqi') ? 'default' : 'outline'}
-              onClick={() => toggleLayer('aqi')}
-              size="sm"
-            >
-              AQI
-            </Button>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { key: 'clouds', label: 'Clouds', icon: <Cloud className="h-3.5 w-3.5" /> },
+              { key: 'precipitation', label: 'Rain', icon: <CloudRain className="h-3.5 w-3.5" /> },
+              { key: 'temperature', label: 'Temp', icon: <Thermometer className="h-3.5 w-3.5" /> },
+              { key: 'wind', label: 'Wind', icon: <Wind className="h-3.5 w-3.5" /> },
+              { key: 'pm25', label: 'PM2.5', icon: null },
+              { key: 'no2', label: 'NO₂', icon: null },
+              { key: 'so2', label: 'SO₂', icon: null },
+              { key: 'ozone', label: 'O₃', icon: null },
+              { key: 'aqi', label: 'AQI', icon: null },
+            ].map(layer => (
+              <Button
+                key={layer.key}
+                variant={activeLayers.includes(layer.key) ? 'default' : 'outline'}
+                onClick={() => toggleLayer(layer.key)}
+                size="sm"
+                className={`text-xs h-8 px-3 rounded-full transition-all ${
+                  activeLayers.includes(layer.key) 
+                    ? 'shadow-sm' 
+                    : 'border-border/50 text-muted-foreground hover:text-foreground hover:border-border'
+                }`}
+              >
+                {layer.icon && <span className="mr-1">{layer.icon}</span>}
+                {layer.label}
+              </Button>
+            ))}
           </div>
         </Card>
 
@@ -645,9 +608,9 @@ const MapView = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
           {/* Sidebar with city list */}
           <div className="lg:col-span-1">
-            <Card className="p-4 h-[calc(100vh-200px)] overflow-y-auto">
-              <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <Wind className="h-5 w-5 text-primary" />
+            <Card className="p-4 h-[calc(100vh-200px)] overflow-y-auto border-border/60 shadow-sm">
+              <h2 className="text-sm font-semibold mb-3 flex items-center gap-2 text-foreground/80 uppercase tracking-wide">
+                <Wind className="h-4 w-4 text-primary" />
                 Cities
               </h2>
               {loading ? (
@@ -688,7 +651,7 @@ const MapView = () => {
 
           {/* Map */}
           <div className="lg:col-span-3">
-            <Card className="p-0 overflow-hidden h-[calc(100vh-200px)] relative">
+            <Card className="p-0 overflow-hidden h-[calc(100vh-200px)] relative border-border/60 shadow-md rounded-xl">
               {loading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
                   <div className="text-center">
@@ -703,24 +666,24 @@ const MapView = () => {
         </div>
 
         {/* Legend */}
-        <Card className="mt-4 p-4">
-          <h3 className="font-semibold mb-3">Air Quality Index (AQI) Legend</h3>
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+        <Card className="mt-4 p-4 border-border/60 shadow-sm">
+          <h3 className="text-sm font-semibold mb-3 text-foreground/80 uppercase tracking-wide">AQI Legend</h3>
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
             {[
-              { label: "Good", range: "0-50", color: "#00e400" },
-              { label: "Moderate", range: "51-100", color: "#ffff00" },
-              { label: "Unhealthy for Sensitive", range: "101-150", color: "#ff7e00" },
-              { label: "Unhealthy", range: "151-200", color: "#ff0000" },
-              { label: "Very Unhealthy", range: "201-300", color: "#8f3f97" },
-              { label: "Hazardous", range: "300+", color: "#7e0023" },
+              { label: "Good", range: "0-50", color: "#22c55e", bg: "bg-emerald-500/10" },
+              { label: "Moderate", range: "51-100", color: "#eab308", bg: "bg-amber-500/10" },
+              { label: "Sensitive", range: "101-150", color: "#f97316", bg: "bg-orange-500/10" },
+              { label: "Unhealthy", range: "151-200", color: "#ef4444", bg: "bg-red-500/10" },
+              { label: "Very Unhealthy", range: "201-300", color: "#a855f7", bg: "bg-violet-500/10" },
+              { label: "Hazardous", range: "300+", color: "#991b1b", bg: "bg-red-900/10" },
             ].map((item) => (
-              <div key={item.label} className="flex items-center gap-2">
+              <div key={item.label} className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 ${item.bg}`}>
                 <div
-                  className="w-4 h-4 rounded-full flex-shrink-0"
+                  className="w-3 h-3 rounded-full flex-shrink-0 ring-2 ring-white/50"
                   style={{ backgroundColor: item.color }}
                 />
                 <div className="text-xs">
-                  <div className="font-medium">{item.label}</div>
+                  <div className="font-medium text-foreground">{item.label}</div>
                   <div className="text-muted-foreground">{item.range}</div>
                 </div>
               </div>
