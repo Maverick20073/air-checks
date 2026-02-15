@@ -107,7 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (!error) {
-      navigate('/');
+      navigate('/home');
     }
 
     return { error };
@@ -116,7 +116,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signOut = async () => {
     await supabase.auth.signOut();
     setProfile(null);
-    navigate('/auth');
+    navigate('/');
     toast({
       title: "Signed out",
       description: "You have been signed out successfully.",

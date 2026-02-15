@@ -34,7 +34,8 @@ const App = () => (
               <Toaster />
               <Sonner />
               <Routes>
-              <Route path="/" element={<Index />} />
+              <Route path="/" element={<Auth />} />
+              <Route path="/home" element={<Index />} />
               <Route path="/about" element={<About />} />
               <Route path="/alerts" element={<Alerts />} />
               <Route path="/ai" element={<AIAssistant />} />
@@ -45,7 +46,6 @@ const App = () => (
               <Route path="/map" element={<MapView />} />
               <Route path="/compare" element={<LocationComparison />} />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/auth" element={<Auth />} />
               <Route path="/contact" element={<Contact />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
