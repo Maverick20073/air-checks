@@ -5,7 +5,7 @@ const BottomNav = () => {
   const location = useLocation();
   
   const navItems = [
-    { to: "/", icon: Home, label: "Home" },
+    { to: "/home", icon: Home, label: "Home" },
     { to: "/map", icon: Map, label: "Map" },
     { to: "/dashboard", icon: BarChart3, label: "Dashboard" },
     { to: "/weather-chat", icon: MessageSquare, label: "AI Chat" },
