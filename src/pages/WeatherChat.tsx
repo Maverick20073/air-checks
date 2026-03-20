@@ -61,14 +61,20 @@ const WeatherChat = () => {
       recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
       recognitionRef.current.lang = 'en-US';
+      recognitionRef.current.maxAlternatives = 1;
+
+      let hasProcessedResult = false;
 
       recognitionRef.current.onresult = (event: any) => {
+        if (hasProcessedResult) return;
+        hasProcessedResult = true;
         const transcript = event.results[0][0].transcript;
-        setInput(prev => prev + (prev ? ' ' : '') + transcript);
+        setInput(transcript);
         setIsListening(false);
       };
 
       recognitionRef.current.onerror = () => {
+        hasProcessedResult = false;
         setIsListening(false);
         toast({
           title: "Microphone Error",
@@ -78,6 +84,7 @@ const WeatherChat = () => {
       };
 
       recognitionRef.current.onend = () => {
+        hasProcessedResult = false;
         setIsListening(false);
       };
     }
