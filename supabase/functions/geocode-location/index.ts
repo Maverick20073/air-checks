@@ -11,17 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { query } = await req.json();
-    
-    if (!query || typeof query !== 'string' || query.length < 2) {
-      return new Response(
-        JSON.stringify({ locations: [], error: 'Query must be at least 2 characters' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Sanitize input - only allow letters, spaces, commas, and common punctuation
-    const sanitizedQuery = query.replace(/[^a-zA-Z\s,.''-]/g, '').slice(0, 100);
+    const { query, lat, lon } = await req.json();
     
     const OPENWEATHER_API_KEY = Deno.env.get('OPENWEATHER_API_KEY') || Deno.env.get('OPENWEATHERMAP_API_KEY');
     
@@ -32,6 +22,40 @@ serve(async (req) => {
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    // Reverse geocoding: lat/lon -> city name
+    if (typeof lat === 'number' && typeof lon === 'number') {
+      if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid coordinates', locations: [] }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      const reverseUrl = `https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lon}&limit=1&appid=${OPENWEATHER_API_KEY}`;
+      const response = await fetch(reverseUrl);
+      const data = await response.json();
+      if (Array.isArray(data) && data.length > 0) {
+        return new Response(
+          JSON.stringify({ locations: [{ name: data[0].name, country: data[0].country, state: data[0].state, lat: data[0].lat, lon: data[0].lon }] }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({ locations: [], error: 'Location not found' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Forward geocoding: query -> locations
+    if (!query || typeof query !== 'string' || query.length < 2) {
+      return new Response(
+        JSON.stringify({ locations: [], error: 'Query must be at least 2 characters' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Sanitize input - only allow letters, spaces, commas, and common punctuation
+    const sanitizedQuery = query.replace(/[^a-zA-Z\s,.''-]/g, '').slice(0, 100);
 
     console.log('Geocoding query:', sanitizedQuery);
     
