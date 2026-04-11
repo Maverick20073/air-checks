@@ -99,10 +99,7 @@ Please provide a clear, professional analysis with health recommendations based 
     const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
     
     return new Response(
-      JSON.stringify({ 
-        error: errorMessage,
-        details: error instanceof Error ? error.stack : undefined
-      }),
+      JSON.stringify({ error: errorMessage }),
       { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
