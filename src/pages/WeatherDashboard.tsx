@@ -130,12 +130,12 @@ const WeatherDashboard = () => {
         const { latitude, longitude } = position.coords;
         
         try {
-          const response = await fetch(
-            `https://api.openweathermap.org/geo/1.0/reverse?lat=${latitude}&lon=${longitude}&limit=1&appid=${import.meta.env.VITE_OPENWEATHER_API_KEY || 'demo'}`
-          );
-          const data = await response.json();
-          if (data.length > 0) {
-            const city = data[0].name;
+          const response = await supabase.functions.invoke('geocode-location', {
+            body: { lat: latitude, lon: longitude }
+          });
+          const data = response.data;
+          if (data?.locations?.length > 0) {
+            const city = data.locations[0].name;
             setCityInput(city);
             fetchWeather(city);
           }
