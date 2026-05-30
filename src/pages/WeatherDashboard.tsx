@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import HistoricalChart from "@/components/HistoricalChart";
 import PageLayout from "@/components/layout/PageLayout";
 import BottomNav from "@/components/layout/BottomNav";
+import SEO from "@/components/SEO";
 import { 
   Cloud, 
   CloudRain, 
@@ -222,9 +223,15 @@ const WeatherDashboard = () => {
 
   return (
     <>
+      <SEO
+        title="Weather & Environmental Dashboard — AirCheckNow"
+        description="Detailed live weather, AQI, and environmental insights for any city. Track conditions, history, and chat with the AI weather assistant."
+        path="/dashboard"
+      />
       <PageLayout showFooter={false} fullWidth className="pb-20 md:pb-0">
         <div className="min-h-[calc(100vh-4rem)] weather-gradient">
           <div className="container mx-auto max-w-6xl px-4 py-6">
+            <h1 className="sr-only">Weather and Environmental Dashboard</h1>
             {/* Section Navigation */}
             <div className="bg-background/10 backdrop-blur-sm rounded-xl p-2 mb-6">
               <div className="flex flex-wrap gap-2 justify-center">

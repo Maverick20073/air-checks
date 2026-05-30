@@ -93,7 +93,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             {/* More dropdown for secondary items */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground">
+                <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground" aria-label="More navigation links">
                   More
                   <ChevronDown className="h-3 w-3" />
                 </Button>
@@ -128,7 +128,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             {/* Desktop: More options */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="hidden sm:flex h-9 w-9">
+                <Button variant="ghost" size="icon" className="hidden sm:flex h-9 w-9" aria-label="More options">
                   <MoreVertical className="w-4 h-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -145,8 +145,8 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             </DropdownMenu>
 
             {/* Desktop: Settings */}
-            <Button variant="ghost" size="icon" className="hidden sm:flex h-9 w-9" asChild>
-              <Link to="/settings">
+            <Button variant="ghost" size="icon" className="hidden sm:flex h-9 w-9" asChild aria-label="Open settings">
+              <Link to="/settings" aria-label="Open settings">
                 <Settings className="w-4 h-4" />
               </Link>
             </Button>
@@ -155,7 +155,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-9 w-9">
+                  <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="User menu">
                     <User className="w-4 h-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -186,7 +186,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps = {}) => {
             {/* Mobile Menu */}
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild className="md:hidden">
-                <Button variant="ghost" size="icon" className="h-9 w-9">
+                <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Open mobile menu">
                   <Menu className="w-5 h-5" />
                 </Button>
               </SheetTrigger>

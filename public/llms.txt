@@ -1,0 +1,15 @@
+# AirCheckNow
+
+> Real-time air quality and weather monitoring with AQI data, forecasts, health recommendations, and pollution alerts for cities worldwide.
+
+## Pages
+
+- [Home](/home): Overview dashboard with current AQI, weather, and city comparisons.
+- [Forecast](/forecast): Multi-day air quality and weather forecasts.
+- [Dashboard](/dashboard): Detailed weather and environmental data dashboard.
+- [Map](/map): Interactive global air quality map with live location.
+- [Compare](/compare): Side-by-side comparison of air quality across locations.
+- [AI Chat](/weather-chat): Conversational assistant for weather and AQI questions.
+- [Alerts](/alerts): Configurable air quality alerts and notifications.
+- [About](/about): About AirCheckNow.
+- [Contact](/contact): Contact information.
