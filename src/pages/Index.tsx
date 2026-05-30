@@ -13,6 +13,7 @@ import HealthRecommendations from "@/components/HealthRecommendations";
 import { CityAQISelector } from "@/components/CityAQISelector";
 import { SmartWeatherWidget } from "@/components/SmartWeatherWidget";
 import { SafetyScoreCard } from "@/components/SafetyScoreCard";
+import SEO from "@/components/SEO";
 import { LocationData, getLocationById } from "@/data/locations";
 import { useEnvironmentalData } from "@/hooks/useEnvironmentalData";
 
@@ -33,12 +34,25 @@ const Index = () => {
 
   return (
     <>
+      <SEO
+        title="AirCheckNow — Real-Time Air Quality & Weather Overview"
+        description="Live AQI, PM2.5, PM10, and weather for your city. Compare world cities, view forecasts, and get personalized health recommendations."
+        path="/home"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "AirCheckNow",
+          applicationCategory: "HealthApplication",
+          operatingSystem: "Web",
+        }}
+      />
       <PageLayout 
         activeTab={activeTab} 
         onTabChange={setActiveTab}
         showFooter={true}
         className="pb-20 md:pb-0"
       >
+        <h1 className="sr-only">Real-Time Air Quality and Weather Overview</h1>
         {/* Location Search */}
         <section className="mb-6">
           <LocationSearch onLocationSelect={handleLocationSelect} />
