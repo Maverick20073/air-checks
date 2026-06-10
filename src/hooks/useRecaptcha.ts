@@ -20,6 +20,10 @@ export function useRecaptcha() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isInvalidSiteKeyError = (err: unknown) => {
+    return err instanceof Error && err.message.toLowerCase().includes('invalid site key');
+  };
+
   // Load reCAPTCHA script on mount
   useEffect(() => {
     // Check if already loaded
@@ -79,6 +83,12 @@ export function useRecaptcha() {
       return token;
     } catch (err) {
       console.error('reCAPTCHA execution error:', err);
+
+      if (isInvalidSiteKeyError(err)) {
+        setError('Security verification is temporarily unavailable. You can continue signing in or creating your account.');
+        throw new Error('RECAPTCHA_MISCONFIGURED');
+      }
+
       throw new Error('reCAPTCHA verification failed. Please try again.');
     }
   }, [isLoaded]);

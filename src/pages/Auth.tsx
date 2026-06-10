@@ -67,6 +67,10 @@ export default function Auth() {
 
       return true;
     } catch (err) {
+      if (err instanceof Error && err.message === 'RECAPTCHA_MISCONFIGURED') {
+        return true;
+      }
+
       setRecaptchaErrorMsg(err instanceof Error ? err.message : "Verification failed");
       return false;
     }
