@@ -20,12 +20,19 @@ const passwordSchema = z.string().min(6, { message: "Password must be at least 6
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
 
 export default function Auth() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [recaptchaErrorMsg, setRecaptchaErrorMsg] = useState<string | null>(null);
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
+
+  // If already authenticated, send the user straight to the dashboard.
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate('/home', { replace: true });
+    }
+  }, [authLoading, user, navigate]);
 
   // Initialize reCAPTCHA hook
   const { executeRecaptcha, isLoaded, isEnabled, error: recaptchaError } = useRecaptcha();
