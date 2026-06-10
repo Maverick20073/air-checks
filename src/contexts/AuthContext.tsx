@@ -93,8 +93,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!error) {
       toast({
         title: "Account created!",
-        description: "You can now sign in.",
+        description: "Signing you in...",
       });
+      // Auto sign-in after signup (works when email confirmation is disabled)
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (!signInError) {
+        navigate('/home');
+      }
     }
 
     return { error };
