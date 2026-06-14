@@ -68,6 +68,7 @@ function extractCityFromQuery(query: string): string | null {
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
+XXMARKERXX
   }
 
   const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'unknown';
