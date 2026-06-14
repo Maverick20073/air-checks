@@ -441,3 +441,8 @@
     @apply sticky bottom-0 z-50 bg-background border-t border-border p-3;
   }
 }
+
+/* Hide Lovable badge globally */
+#lovable-badge {
+  display: none !important;
+}
