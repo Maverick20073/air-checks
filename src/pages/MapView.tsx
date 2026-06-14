@@ -150,16 +150,10 @@ const MapView = () => {
     const initMap = async () => {
       if (!mapContainer.current) return;
 
-      const openWeatherKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
-      if (!openWeatherKey) {
-        toast({
-          title: "Error",
-          description: "OpenWeather API key not configured",
-          variant: "destructive",
-        });
-        setLoading(false);
-        return;
-      }
+      // Tiles are proxied through the map-tiles edge function so the
+      // OpenWeather API key stays server-side.
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const tileBase = `${supabaseUrl}/functions/v1/map-tiles`;
 
       // Initialize map
       map.current = L.map(mapContainer.current).setView([20, 0], 2);
@@ -169,46 +163,15 @@ const MapView = () => {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map.current);
 
-      // Weather layers from OpenWeatherMap
-      layersRef.current.clouds = L.tileLayer(
-        `https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
-        { opacity: 0.6 }
-      );
-
-      layersRef.current.precipitation = L.tileLayer(
-        `https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
-        { opacity: 0.6 }
-      );
-
-      layersRef.current.temperature = L.tileLayer(
-        `https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
-        { opacity: 0.6 }
-      );
-
-      layersRef.current.wind = L.tileLayer(
-        `https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
-        { opacity: 0.5 }
-      );
-
-      layersRef.current.pm25 = L.tileLayer(
-        `https://tile.openweathermap.org/map/pm2_5/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
-        { opacity: 0.7 }
-      );
-
-      layersRef.current.no2 = L.tileLayer(
-        `https://tile.openweathermap.org/map/no2/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
-        { opacity: 0.7 }
-      );
-
-      layersRef.current.so2 = L.tileLayer(
-        `https://tile.openweathermap.org/map/so2/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
-        { opacity: 0.7 }
-      );
-
-      layersRef.current.ozone = L.tileLayer(
-        `https://tile.openweathermap.org/map/o3/{z}/{x}/{y}.png?appid=${openWeatherKey}`,
-        { opacity: 0.7 }
-      );
+      // Weather layers via proxy
+      layersRef.current.clouds = L.tileLayer(`${tileBase}/clouds_new/{z}/{x}/{y}`, { opacity: 0.6 });
+      layersRef.current.precipitation = L.tileLayer(`${tileBase}/precipitation_new/{z}/{x}/{y}`, { opacity: 0.6 });
+      layersRef.current.temperature = L.tileLayer(`${tileBase}/temp_new/{z}/{x}/{y}`, { opacity: 0.6 });
+      layersRef.current.wind = L.tileLayer(`${tileBase}/wind_new/{z}/{x}/{y}`, { opacity: 0.5 });
+      layersRef.current.pm25 = L.tileLayer(`${tileBase}/pm2_5/{z}/{x}/{y}`, { opacity: 0.7 });
+      layersRef.current.no2 = L.tileLayer(`${tileBase}/no2/{z}/{x}/{y}`, { opacity: 0.7 });
+      layersRef.current.so2 = L.tileLayer(`${tileBase}/so2/{z}/{x}/{y}`, { opacity: 0.7 });
+      layersRef.current.ozone = L.tileLayer(`${tileBase}/ozone/{z}/{x}/{y}`, { opacity: 0.7 });
 
       // AQI heatmap from AQICN
       layersRef.current.aqi = L.tileLayer(
