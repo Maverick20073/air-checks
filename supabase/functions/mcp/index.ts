@@ -145,7 +145,7 @@ var list_conversations_default = defineTool4({
       return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
     }
     const supabase = supabaseForUser(ctx);
-    const { data, error } = await supabase.from("conversations").select("id, title, created_at, updated_at").order("updated_at", { ascending: false }).limit(limit);
+    const { data, error } = await supabase.from("ai_conversations").select("id, title, created_at, updated_at").order("updated_at", { ascending: false }).limit(limit);
     if (error) {
       return { content: [{ type: "text", text: error.message }], isError: true };
     }

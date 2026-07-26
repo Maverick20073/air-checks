@@ -23,7 +23,7 @@ export default defineTool({
     }
     const supabase = supabaseForUser(ctx);
     const { data, error } = await supabase
-      .from("conversations")
+      .from("ai_conversations")
       .select("id, title, created_at, updated_at")
       .order("updated_at", { ascending: false })
       .limit(limit);
