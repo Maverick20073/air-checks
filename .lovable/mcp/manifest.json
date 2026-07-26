@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "sdk_version": "0.24.0",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://glyvgvscwywwvmvlhcqy.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "air-checks-mcp",
+      "version": "0.1.0",
+      "title": "Air Checks"
+    },
+    "tools": [
+      {
+        "name": "geocode_location",
+        "title": "Geocode a place name",
+        "description": "Resolve a free-form place name (city, region, country) into latitude/longitude coordinates. Use before get_weather or get_air_quality when only a name is known.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Place name to search, e.g. 'Mumbai' or 'Paris, France'"
+            },
+            "limit": {
+              "default": 1,
+              "description": "Max results",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          "required": [
+            "query"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_weather",
+        "title": "Get current weather",
+        "description": "Get current weather conditions (temperature in Celsius, humidity, wind in m/s, conditions) for a location by latitude and longitude.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90,
+              "description": "Latitude"
+            },
+            "lon": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180,
+              "description": "Longitude"
+            }
+          },
+          "required": [
+            "lat",
+            "lon"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_air_quality",
+        "title": "Get air quality",
+        "description": "Get current air quality (AQI, PM2.5, PM10, NO2, O3, SO2, CO) and safety score for a location by latitude and longitude.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90,
+              "description": "Latitude"
+            },
+            "lon": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180,
+              "description": "Longitude"
+            }
+          },
+          "required": [
+            "lat",
+            "lon"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_conversations",
+        "title": "List my AI conversations",
+        "description": "List the signed-in user's saved AI chat conversations from Air Checks.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "default": 20,
+              "description": "Max conversations to return",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
