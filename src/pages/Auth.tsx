@@ -10,7 +10,7 @@ import { Wind, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 import { toast } from '@/hooks/use-toast';
 import BackButton from '@/components/BackButton';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRecaptcha } from '@/hooks/useRecaptcha';
 import { verifyRecaptchaToken } from '@/lib/recaptcha';
 
@@ -22,17 +22,21 @@ const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max
 export default function Auth() {
   const { signIn, signUp, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextParam = searchParams.get('next');
+  // Only accept same-origin relative paths.
+  const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null;
   const [loading, setLoading] = useState(false);
   const [recaptchaErrorMsg, setRecaptchaErrorMsg] = useState<string | null>(null);
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
 
-  // If already authenticated, send the user straight to the dashboard.
+  // If already authenticated, send the user to `next` or the dashboard.
   useEffect(() => {
     if (!authLoading && user) {
-      navigate('/home', { replace: true });
+      navigate(safeNext ?? '/home', { replace: true });
     }
-  }, [authLoading, user, navigate]);
+  }, [authLoading, user, navigate, safeNext]);
 
   // Initialize reCAPTCHA hook
   const { executeRecaptcha, isLoaded, isEnabled, error: recaptchaError } = useRecaptcha();
@@ -113,7 +117,7 @@ export default function Auth() {
       if (error instanceof z.ZodError) {
         toast({
           title: "Validation Error",
-          description: error.errors[0].message,
+          description: error.issues[0].message,
           variant: "destructive",
         });
       }
@@ -161,7 +165,7 @@ export default function Auth() {
       if (error instanceof z.ZodError) {
         toast({
           title: "Validation Error",
-          description: error.errors[0].message,
+          description: error.issues[0].message,
           variant: "destructive",
         });
       }

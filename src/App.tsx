@@ -21,6 +21,7 @@ import WeatherDashboard from "./pages/WeatherDashboard";
 import MapView from "./pages/MapView";
 import LocationComparison from "./pages/LocationComparison";
 import NotFound from "./pages/NotFound";
+import OAuthConsent from "./pages/OAuthConsent";
 
 const queryClient = new QueryClient();
 
@@ -47,6 +48,7 @@ const App = () => (
               <Route path="/compare" element={<LocationComparison />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
               </Routes>
