@@ -9,7 +9,6 @@ import { useNavigate } from 'react-router-dom';
 
 const VoiceAssistant = () => {
   const [city, setCity] = useState('');
-  const [email, setEmail] = useState('');
   const [aqiResult, setAqiResult] = useState<{
     city: string;
     aqi: string;
@@ -95,8 +94,9 @@ const VoiceAssistant = () => {
 
   // Send Email
   const sendMail = async () => {
-    if (!email.trim()) {
-      toast.error('Please enter an email address.');
+    const { data: sess } = await supabase.auth.getSession();
+    if (!sess.session) {
+      toast.error('Please sign in to email the report to yourself.');
       return;
     }
 
@@ -107,15 +107,12 @@ const VoiceAssistant = () => {
 
     setIsLoading(true);
     try {
-      const resultText = aqiResult.aqi === "N/A" 
-        ? `AQI data for "${aqiResult.city}" not available.\nView more: ${aqiResult.url}`
-        : `AQI for ${aqiResult.city}: ${aqiResult.aqi}\nStation: ${aqiResult.station || 'N/A'}\nView more: ${aqiResult.url}`;
-
       const { data, error } = await supabase.functions.invoke('send-email', {
         body: {
-          to: email.trim(),
-          subject: `AQI Report for ${aqiResult.city}`,
-          body: resultText
+          type: 'aqi_report',
+          city: aqiResult.city,
+          aqi: aqiResult.aqi,
+          station: aqiResult.station,
         }
       });
 
@@ -123,7 +120,6 @@ const VoiceAssistant = () => {
 
       if (data.status === 'sent') {
         toast.success('Email sent successfully!');
-        setEmail('');
       } else {
         throw new Error(data.error || 'Failed to send email');
       }
@@ -211,12 +207,7 @@ const VoiceAssistant = () => {
 
             {/* Email Section */}
             <div className="space-y-2 pt-4 border-t">
-              <Input
-                type="email"
-                placeholder="Send AQI to this email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+              <p className="text-sm text-muted-foreground">The report is sent to your account email.</p>
               <Button 
                 onClick={sendMail} 
                 disabled={isLoading || !aqiResult}
@@ -224,7 +215,7 @@ const VoiceAssistant = () => {
                 variant="outline"
               >
                 <Mail className="h-4 w-4 mr-2" />
-                Send to Email
+                Email me this report
               </Button>
             </div>
 

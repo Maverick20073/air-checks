@@ -9,8 +9,13 @@ const corsHeaders = {
 
 interface EmailRequest {
   to?: string;
-  subject: string;
-  body: string;
+  subject?: string;
+  body?: string;
+  // Self-report mode: server builds the email from these fields only.
+  type?: "aqi_report";
+  city?: string;
+  aqi?: string | number;
+  station?: string;
 }
 
 // Recipients that may be addressed without authentication (server-controlled list).
@@ -38,63 +43,47 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { to: requestedTo, subject, body }: EmailRequest = await req.json();
+    const payload: EmailRequest = await req.json();
+    const json = (obj: unknown, status: number) =>
+      new Response(JSON.stringify(obj), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-    if (!subject || !body) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required fields: subject, body' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    if (subject.length > 200) {
-      return new Response(
-        JSON.stringify({ error: 'Subject too long (max 200 characters)' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    if (body.length > 5000) {
-      return new Response(
-        JSON.stringify({ error: 'Message too long (max 5000 characters)' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    let recipient: string;
+    let subject: string;
+    let body: string;
 
-    // Determine the authoritative recipient server-side. Never trust a
-    // client-supplied `to` except when it matches a server allowlist.
-    let recipient: string | null = null;
+    if (payload.type === "aqi_report") {
+      // Signed-in users may only receive a server-built AQI report at their own address.
+      // Content is not caller-controlled free text, so this cannot relay arbitrary mail.
+      const authHeader = req.headers.get("Authorization");
+      if (!authHeader?.startsWith("Bearer ")) return json({ error: 'Unauthorized' }, 401);
+      const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
+      const { data, error } = await supabase.auth.getUser(authHeader.replace("Bearer ", ""));
+      if (error || !data?.user?.email) return json({ error: 'Unauthorized' }, 401);
 
-    const authHeader = req.headers.get("Authorization");
-    if (authHeader?.startsWith("Bearer ")) {
-      const supabase = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_ANON_KEY")!,
-      );
-      const token = authHeader.replace("Bearer ", "");
-      const { data, error } = await supabase.auth.getUser(token);
-      if (!error && data?.user?.email) {
-        // Authenticated callers can only email themselves.
-        recipient = data.user.email;
+      const city = String(payload.city ?? "").replace(/[^\p{L}\p{N} ,.'-]/gu, "").slice(0, 80).trim();
+      const aqi = String(payload.aqi ?? "N/A").replace(/[^0-9A-Za-z/]/g, "").slice(0, 6) || "N/A";
+      const station = String(payload.station ?? "").replace(/[^\p{L}\p{N} ,.'()-]/gu, "").slice(0, 120).trim();
+      if (!city) return json({ error: 'Missing city' }, 400);
+
+      recipient = data.user.email;
+      subject = `AQI Report for ${city}`;
+      body = aqi === "N/A"
+        ? `AQI data for "${city}" is not available right now.`
+        : `AQI for ${city}: ${aqi}\nStation: ${station || 'N/A'}`;
+    } else {
+      // Free-text messages may only go to the server-controlled contact address.
+      if (!payload.to || !PUBLIC_ALLOWED_RECIPIENTS.has(payload.to)) {
+        return json({ error: 'Unauthorized recipient' }, 401);
       }
+      if (!payload.subject || !payload.body) return json({ error: 'Missing required fields: subject, body' }, 400);
+      if (payload.subject.length > 200) return json({ error: 'Subject too long (max 200 characters)' }, 400);
+      if (payload.body.length > 5000) return json({ error: 'Message too long (max 5000 characters)' }, 400);
+      recipient = payload.to;
+      subject = payload.subject;
+      body = payload.body;
     }
 
-    if (!recipient) {
-      // Unauthenticated requests may only target server-whitelisted addresses.
-      if (requestedTo && PUBLIC_ALLOWED_RECIPIENTS.has(requestedTo)) {
-        recipient = requestedTo;
-      } else {
-        return new Response(
-          JSON.stringify({ error: 'Unauthorized recipient' }),
-          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-    }
-
-    if (!isValidEmail(recipient)) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid email address' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    if (!isValidEmail(recipient)) return json({ error: 'Invalid email address' }, 400);
 
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
     if (!RESEND_API_KEY) {
@@ -105,7 +94,6 @@ const handler = async (req: Request): Promise<Response> => {
     const safeSubject = escapeHtml(subject);
     const safeBody = escapeHtml(body).replace(/\n/g, '<br>');
 
-    console.log('Sending email to:', recipient);
 
     const emailResponse = await resend.emails.send({
       from: "AQI Monitor <onboarding@resend.dev>",
