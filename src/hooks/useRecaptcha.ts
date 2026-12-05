@@ -85,7 +85,7 @@ export function useRecaptcha() {
       console.error('reCAPTCHA execution error:', err);
 
       if (isInvalidSiteKeyError(err)) {
-        setError('Security verification is temporarily unavailable. You can continue signing in or creating your account.');
+        console.warn('reCAPTCHA site key is invalid; continuing without verification.');
         throw new Error('RECAPTCHA_MISCONFIGURED');
       }
 
