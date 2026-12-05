@@ -13,6 +13,7 @@ import BackButton from '@/components/BackButton';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRecaptcha } from '@/hooks/useRecaptcha';
 import { verifyRecaptchaToken } from '@/lib/recaptcha';
+import { supabase } from '@/integrations/supabase/client';
 
 // Validation schemas
 const emailSchema = z.string().trim().email({ message: "Invalid email address" }).max(255);
@@ -126,6 +127,22 @@ export default function Auth() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    const parsed = emailSchema.safeParse(signInData.email);
+    if (!parsed.success) {
+      toast({ title: "Enter your email", description: "Type your email above, then tap Forgot password.", variant: "destructive" });
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setLoading(false);
+    toast(error
+      ? { title: "Error", description: error.message, variant: "destructive" }
+      : { title: "Check your email", description: "We sent you a link to set a new password." });
+  };
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -150,7 +167,7 @@ export default function Auth() {
         if (error.message.includes('already registered')) {
           toast({
             title: "Account exists",
-            description: "This email is already registered. Please sign in instead.",
+            description: "This email already has an account. Sign in, or use Forgot password on the Sign In tab.",
             variant: "destructive",
           });
         } else {
@@ -239,6 +256,16 @@ export default function Auth() {
                       {showSignInPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                </div>
+                <div className="text-right">
+                  <button
+                    type="button"
+                    className="text-sm text-primary hover:underline"
+                    onClick={handleForgotPassword}
+                    disabled={loading}
+                  >
+                    Forgot password?
+                  </button>
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? 'Signing in...' : 'Sign In'}

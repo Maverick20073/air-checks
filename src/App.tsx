@@ -22,6 +22,7 @@ import MapView from "./pages/MapView";
 import LocationComparison from "./pages/LocationComparison";
 import NotFound from "./pages/NotFound";
 import OAuthConsent from "./pages/OAuthConsent";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ const App = () => (
               <Sonner />
               <Routes>
               <Route path="/" element={<Auth />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/home" element={<Index />} />
               <Route path="/about" element={<About />} />
               <Route path="/alerts" element={<Alerts />} />
