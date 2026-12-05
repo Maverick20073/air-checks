@@ -154,6 +154,8 @@ const MapView = () => {
       // OpenWeather API key stays server-side.
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
       const tileBase = `${supabaseUrl}/functions/v1/map-tiles`;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const tileToken = encodeURIComponent(sessionData.session?.access_token ?? '');
 
       // Initialize map
       map.current = L.map(mapContainer.current).setView([20, 0], 2);
@@ -164,14 +166,14 @@ const MapView = () => {
       }).addTo(map.current);
 
       // Weather layers via proxy
-      layersRef.current.clouds = L.tileLayer(`${tileBase}/clouds_new/{z}/{x}/{y}`, { opacity: 0.6 });
-      layersRef.current.precipitation = L.tileLayer(`${tileBase}/precipitation_new/{z}/{x}/{y}`, { opacity: 0.6 });
-      layersRef.current.temperature = L.tileLayer(`${tileBase}/temp_new/{z}/{x}/{y}`, { opacity: 0.6 });
-      layersRef.current.wind = L.tileLayer(`${tileBase}/wind_new/{z}/{x}/{y}`, { opacity: 0.5 });
-      layersRef.current.pm25 = L.tileLayer(`${tileBase}/pm2_5/{z}/{x}/{y}`, { opacity: 0.7 });
-      layersRef.current.no2 = L.tileLayer(`${tileBase}/no2/{z}/{x}/{y}`, { opacity: 0.7 });
-      layersRef.current.so2 = L.tileLayer(`${tileBase}/so2/{z}/{x}/{y}`, { opacity: 0.7 });
-      layersRef.current.ozone = L.tileLayer(`${tileBase}/ozone/{z}/{x}/{y}`, { opacity: 0.7 });
+      layersRef.current.clouds = L.tileLayer(`${tileBase}/clouds_new/{z}/{x}/{y}?token=${tileToken}`, { opacity: 0.6 });
+      layersRef.current.precipitation = L.tileLayer(`${tileBase}/precipitation_new/{z}/{x}/{y}?token=${tileToken}`, { opacity: 0.6 });
+      layersRef.current.temperature = L.tileLayer(`${tileBase}/temp_new/{z}/{x}/{y}?token=${tileToken}`, { opacity: 0.6 });
+      layersRef.current.wind = L.tileLayer(`${tileBase}/wind_new/{z}/{x}/{y}?token=${tileToken}`, { opacity: 0.5 });
+      layersRef.current.pm25 = L.tileLayer(`${tileBase}/pm2_5/{z}/{x}/{y}?token=${tileToken}`, { opacity: 0.7 });
+      layersRef.current.no2 = L.tileLayer(`${tileBase}/no2/{z}/{x}/{y}?token=${tileToken}`, { opacity: 0.7 });
+      layersRef.current.so2 = L.tileLayer(`${tileBase}/so2/{z}/{x}/{y}?token=${tileToken}`, { opacity: 0.7 });
+      layersRef.current.ozone = L.tileLayer(`${tileBase}/ozone/{z}/{x}/{y}?token=${tileToken}`, { opacity: 0.7 });
 
       // AQI heatmap from AQICN
       layersRef.current.aqi = L.tileLayer(

@@ -1,3 +1,4 @@
+import { requireUser, unauthorized } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -9,6 +10,10 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Require a signed-in caller — these lookups use the paid weather API key.
+  const _auth = await requireUser(req);
+  if (!_auth) return unauthorized();
 
   try {
     const { city, lat, lon } = await req.json();
@@ -27,7 +32,6 @@ serve(async (req) => {
       throw new Error('WAQI_TOKEN not configured');
     }
 
-    console.log('Fetching data for:', city || `${lat},${lon}`);
     
     // Fetch AQI data from WAQI
     let aqiValue: number | string = "N/A";
@@ -39,7 +43,6 @@ serve(async (req) => {
       const aqiResponse = await fetch(waqiUrl);
       const aqiData = await aqiResponse.json();
       
-      console.log('WAQI API response:', JSON.stringify(aqiData));
 
       if (aqiData.status === "ok" && aqiData.data && aqiData.data.length > 0) {
         const station = aqiData.data[0].station;
@@ -92,7 +95,6 @@ serve(async (req) => {
       weather: weatherData
     };
 
-    console.log('Returning result:', result);
 
     return new Response(
       JSON.stringify(result),

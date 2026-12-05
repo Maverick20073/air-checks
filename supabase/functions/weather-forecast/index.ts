@@ -1,3 +1,4 @@
+import { requireUser, unauthorized } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -161,15 +162,23 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Require a signed-in caller — these lookups use the paid weather API key.
+  const _auth = await requireUser(req);
+  if (!_auth) return unauthorized();
+
   try {
-    const { city, days = 5 } = await req.json();
+    const body = await req.json();
+    const city = typeof body?.city === 'string' ? body.city.trim() : '';
+    const days = Number.isInteger(body?.days) ? Math.max(1, Math.min(body.days, 5)) : 5;
+    if (!city || city.length > 100 || !/^[\p{L}\p{M}\s,.'-]+$/u.test(city)) {
+      return new Response(JSON.stringify({ error: 'Invalid city name' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
     
     const API_KEY = Deno.env.get('OPENWEATHER_API_KEY');
     if (!API_KEY) {
       throw new Error('OpenWeather API key is not configured');
     }
 
-    console.log(`Fetching ${days}-day forecast for ${city}`);
     
     const location = await geocodeCity(city, API_KEY);
     const forecastData = await fetchForecastData(location.lat, location.lon, API_KEY, Math.min(days, 5));

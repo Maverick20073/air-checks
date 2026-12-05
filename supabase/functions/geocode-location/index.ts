@@ -1,3 +1,4 @@
+import { requireUser, unauthorized } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -9,6 +10,10 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Require a signed-in caller — these lookups use the paid weather API key.
+  const _auth = await requireUser(req);
+  if (!_auth) return unauthorized();
 
   try {
     const { query, lat, lon } = await req.json();
@@ -57,7 +62,6 @@ serve(async (req) => {
     // Sanitize input - only allow letters, spaces, commas, and common punctuation
     const sanitizedQuery = query.replace(/[^a-zA-Z\s,.''-]/g, '').slice(0, 100);
 
-    console.log('Geocoding query:', sanitizedQuery);
     
     // Use OpenWeather Geocoding API with limit of 10 to get more disambiguation options
     const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(sanitizedQuery)}&limit=10&appid=${OPENWEATHER_API_KEY}`;
@@ -110,7 +114,6 @@ serve(async (req) => {
         lon: item.lon,
       }));
 
-    console.log(`Found ${locations.length} unique locations for query: "${sanitizedQuery}"`);
 
     return new Response(
       JSON.stringify({ locations }),

@@ -1,3 +1,4 @@
+import { requireUser, unauthorized } from "../_shared/auth.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -87,18 +88,15 @@ async function fetchWeatherData(city: string, apiKey: string) {
   try {
     // First get coordinates
     const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(city)}&limit=1&appid=${apiKey}`;
-    console.log('Fetching geo data for:', city);
     
     const geoResponse = await fetch(geoUrl);
     const geoData = await geoResponse.json();
     
     if (!geoData || geoData.length === 0) {
-      console.log('Location not found:', city);
       return null;
     }
     
     const { lat, lon, name, country, state } = geoData[0];
-    console.log(`Found location: ${name}, ${state || ''} ${country} at ${lat}, ${lon}`);
     
     // Fetch weather data
     const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`;
@@ -187,24 +185,13 @@ ${aqiInfo ? `Health Advisory: ${aqiInfo.health}` : ''}
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
-  // Require authenticated caller — these endpoints consume paid AI/API quotas.
-  const _authHeader = req.headers.get("Authorization");
-  if (!_authHeader?.startsWith("Bearer ")) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-  }
-  try {
-    const { createClient: _createClient } = await import("https://esm.sh/@supabase/supabase-js@2.45.0");
-    const _sb = _createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
-    const { data: _u, error: _e } = await _sb.auth.getUser(_authHeader.replace("Bearer ", ""));
-    if (_e || !_u?.user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-  } catch {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-  }
   }
 
-  const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'unknown';
+  // Require a signed-in caller — these endpoints consume paid AI/API quotas.
+  const _auth = await requireUser(req);
+  if (!_auth) return unauthorized();
+
+  const ip = `user:${_auth.userId}`;
   if (isRateLimited(ip)) {
     return new Response(
       JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
@@ -214,7 +201,6 @@ serve(async (req) => {
 
   try {
     const { message, browsing = true } = await req.json();
-    console.log('Received message:', message, 'Browsing enabled:', browsing);
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     const OPENWEATHER_API_KEY = Deno.env.get('OPENWEATHER_API_KEY') || Deno.env.get('OPENWEATHERMAP_API_KEY');
@@ -238,7 +224,6 @@ When providing weather/AQI information:
       const location = extractLocation(message);
       
       if (location && location.city && OPENWEATHER_API_KEY) {
-        console.log('Detected weather query for location:', location);
         
         const searchCity = location.state 
           ? `${location.city}, ${location.state}, ${location.country || ''}`
@@ -274,7 +259,6 @@ INSTRUCTIONS:
 
     // Perform web search if browsing is enabled and no weather data
     if (browsing && !weatherContext) {
-      console.log('Performing web search for:', message);
       try {
         const searchQuery = encodeURIComponent(message);
         const searchResponse = await fetch(`https://api.duckduckgo.com/?q=${searchQuery}&format=json`);

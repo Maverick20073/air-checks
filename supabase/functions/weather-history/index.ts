@@ -1,3 +1,4 @@
+import { requireUser, unauthorized } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -9,6 +10,10 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Require a signed-in caller — these lookups use the paid weather API key.
+  const _auth = await requireUser(req);
+  if (!_auth) return unauthorized();
 
   try {
     const body = await req.json();
@@ -32,7 +37,6 @@ serve(async (req) => {
       throw new Error('OpenWeather API key not configured');
     }
 
-    console.log(`Fetching historical data for coordinates: ${lat}, ${lon}, ${days} days`);
 
     // Get current timestamp and calculate past timestamps
     const currentTime = Math.floor(Date.now() / 1000);
@@ -120,7 +124,6 @@ serve(async (req) => {
       });
     }
 
-    console.log(`Successfully fetched ${historicalData.length} historical records and ${forecastData.length} forecast days for coordinates: ${lat}, ${lon}`);
 
     return new Response(
       JSON.stringify({

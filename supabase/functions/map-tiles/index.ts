@@ -1,5 +1,22 @@
 // Proxies OpenWeatherMap tile requests so the API key stays server-side.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+// Tile requests come from <img> tags, which can't send headers, so the
+// signed-in user's access token is passed as ?token=. Valid tokens are cached briefly.
+const tokenCache = new Map<string, number>();
+async function isValidToken(token: string | null): Promise<boolean> {
+  if (!token) return false;
+  const now = Date.now();
+  const exp = tokenCache.get(token);
+  if (exp && exp > now) return true;
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
+  const { data, error } = await sb.auth.getUser(token);
+  if (error || !data?.user) return false;
+  if (tokenCache.size > 5000) tokenCache.clear();
+  tokenCache.set(token, now + 5 * 60 * 1000);
+  return true;
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,6 +51,10 @@ serve(async (req: Request) => {
       return new Response("Bad request", { status: 400, headers: corsHeaders });
     }
 
+    if (!(await isValidToken(url.searchParams.get("token")))) {
+      return new Response("Unauthorized", { status: 401, headers: corsHeaders });
+    }
+
     const [layer, zStr, xStr, yStr] = rel;
     const z = Number(zStr);
     const x = Number(xStr);
@@ -42,7 +63,7 @@ serve(async (req: Request) => {
     if (
       !ALLOWED_LAYERS.has(layer) ||
       !Number.isInteger(z) || !Number.isInteger(x) || !Number.isInteger(y) ||
-      z < 0 || z > 12 || x < 0 || y < 0
+      z < 0 || z > 12 || x < 0 || y < 0 || x >= 2 ** z || y >= 2 ** z
     ) {
       return new Response("Invalid tile request", { status: 400, headers: corsHeaders });
     }
@@ -64,7 +85,7 @@ serve(async (req: Request) => {
       headers: {
         ...corsHeaders,
         "Content-Type": resp.headers.get("Content-Type") ?? "image/png",
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "private, max-age=3600",
       },
     });
   } catch (e) {

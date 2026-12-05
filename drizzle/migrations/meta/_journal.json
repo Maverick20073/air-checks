@@ -15,6 +15,13 @@
       "when": 1796452983704,
       "tag": "0001_restrict_documents_faqs_to_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796454205757,
+      "tag": "0002_has_role_self_only",
+      "breakpoints": true
     }
   ]
 }
