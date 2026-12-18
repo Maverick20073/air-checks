@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Send, ArrowLeft, Bot, User, Plus, Mic, MicOff, Paperclip } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
 
 interface Message {
   type: 'user' | 'ai';
@@ -32,13 +33,15 @@ const WeatherChat = () => {
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
+  const { isListening, interimTranscript, toggle: toggleMicrophone, cancel: cancelVoice } = useVoiceRecognition({
+    onTranscript: (text) => setInput(previous => previous.trim() ? `${previous.trimEnd()} ${text}` : text),
+    disabled: isLoading,
+  });
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -52,49 +55,6 @@ const WeatherChat = () => {
       inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
     }
   }, [input]);
-
-  // Initialize speech recognition
-  useEffect(() => {
-    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-      const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
-      recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = false;
-      recognitionRef.current.interimResults = false;
-      recognitionRef.current.lang = 'en-US';
-      recognitionRef.current.maxAlternatives = 1;
-
-      let hasProcessedResult = false;
-
-      recognitionRef.current.onresult = (event: any) => {
-        if (hasProcessedResult) return;
-        hasProcessedResult = true;
-        const transcript = event.results[0][0].transcript;
-        setInput(transcript);
-        setIsListening(false);
-      };
-
-      recognitionRef.current.onerror = () => {
-        hasProcessedResult = false;
-        setIsListening(false);
-        toast({
-          title: "Microphone Error",
-          description: "Could not access microphone. Please check permissions.",
-          variant: "destructive"
-        });
-      };
-
-      recognitionRef.current.onend = () => {
-        hasProcessedResult = false;
-        setIsListening(false);
-      };
-    }
-
-    return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.abort();
-      }
-    };
-  }, [toast]);
 
   // Handle file upload
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -115,28 +75,9 @@ const WeatherChat = () => {
     }
   };
 
-  // Toggle microphone
-  const toggleMicrophone = () => {
-    if (!recognitionRef.current) {
-      toast({
-        title: "Not Supported",
-        description: "Speech recognition is not supported in your browser.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    } else {
-      recognitionRef.current.start();
-      setIsListening(true);
-    }
-  };
-
   const handleSend = async () => {
     if ((!input.trim() && !uploadedFiles.length) || isLoading) return;
+    cancelVoice();
 
     const userMessage = input.trim() || (uploadedFiles.length ? "Please analyze these files" : "");
     const currentFiles = [...uploadedFiles];
@@ -332,6 +273,8 @@ const WeatherChat = () => {
                   : 'hover:bg-muted text-muted-foreground hover:text-foreground'
               }`}
               aria-label={isListening ? "Stop listening" : "Start voice input"}
+              aria-pressed={isListening}
+              type="button"
             >
               {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </button>
@@ -342,6 +285,7 @@ const WeatherChat = () => {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ask anything..."
+              aria-label="Message"
               disabled={isLoading}
               className="chat-input-field"
               rows={1}
@@ -355,8 +299,8 @@ const WeatherChat = () => {
               <Send className="w-4 h-4" />
             </button>
           </div>
-          <p className="text-xs text-muted-foreground text-center mt-2">
-            {isListening ? "🎤 Listening..." : "Press Enter to send, Shift+Enter for new line"}
+          <p role="status" className="text-xs text-muted-foreground text-center mt-2">
+            {isListening ? (interimTranscript || "🎤 Listening... Speak, then tap the microphone to stop.") : "Press Enter to send, Shift+Enter for new line"}
           </p>
         </div>
       </div>

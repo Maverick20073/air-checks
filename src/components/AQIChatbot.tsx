@@ -193,6 +193,7 @@ const AQIChatbot = () => {
             <VoiceInput 
               onTranscript={(transcript) => sendMessage(transcript)}
               language={language}
+              disabled={isThinking}
             />
             <Input
               type="text"
